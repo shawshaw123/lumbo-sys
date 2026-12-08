@@ -1,8 +1,8 @@
 # Frontend Handoff: Connecting the Pages to the Real Backend
 
 For: Mark (resident portal) and Christian (staff console / admin screens).
-Backend status: Increments 0–2 are done (accounts, residents, households, document types, requests).
-Document generation and release (Increment 3) and reports, announcements, audit, backup (Increment 4) come later; see the last section.
+Backend status: Increments 0–3 are done (accounts, residents, households, document types, requests, document generation and release).
+Reports, announcements, audit viewer and backup (Increment 4) come later; see the last section.
 
 Your pages don't need a redesign. Most of the work is replacing the `localStorage` mock in
 `public/assets/js/api.js` with calls to the endpoints below, and renaming some fields.
@@ -190,7 +190,7 @@ The 20-minute warning timer in `app.js` can stay as a UI nicety. The server enfo
 | `files` | `attachments` (details endpoint only) |
 | `residentName` | `resident_name` (staff only) |
 | `processingDays`, `isOffered` | `processing_days`, `is_offered` |
-| `releasedTo`, `releasedAt` | Increment 3 |
+| `releasedTo`, `releasedAt` | `received_by` (staff), `date_released` |
 
 User objects: names live under `me.resident` for residents (`me.resident.first_name`); every account also has
 `display_name` for the navbar.
@@ -345,9 +345,9 @@ Which buttons to show, by current status:
 |---|---|---|
 | Submitted | **Start review** (`Under Review`) | |
 | Under Review | **Approve** (`Approved`), **Return** (`Returned`), **Reject** (`Rejected`) | Approve needs a checkbox "I checked the ID and requirements" → `requirements_checked: true`. Return/Reject need `remarks` |
-| Approved | **Generate document** | Increment 3 |
+| Approved | **Generate document** | `POST /api/documents/{request_id}/generate` (below) |
 | For Printing | **Mark ready for pickup** (`Ready for Pickup`) | |
-| Ready for Pickup | **Record release** | Increment 3 |
+| Ready for Pickup | **Record release** | `POST /api/documents/{issuance_id}/release` (below) |
 | Returned | none (waiting for the resident) | |
 | Released / Rejected | none (final) | |
 
@@ -356,6 +356,26 @@ Errors: 422 `status_not_allowed` (message names the next step), 422 `remarks_req
 
 **`PATCH /api/requests/{request_id}/urgent`** · Personnel · `{ "is_urgent": true, "urgency_reason": "Hospital bill due today" }`
 or `{ "is_urgent": false }`.
+
+### Documents: generate, preview, print, release (staff console)
+
+Staff request objects include `issuance_id` (null until generated), `control_number`, `received_by` and `date_released`.
+
+| Endpoint | Who | Notes |
+|---|---|---|
+| `POST /api/documents/{request_id}/generate` | Personnel | request must be **Approved** and the resident **Verified**. 201 → `{ issuance_id, control_number, status: "For Printing", html, print_url, ... }` |
+| `GET /api/documents/{issuance_id}` | Personnel, Official | same object with `html`, for the preview screen (FR-31) |
+| `GET /api/documents/{issuance_id}/print` | Personnel, Official | **a complete printable page**, not JSON. Open it with `window.open(print_url)`; the clerk presses Ctrl+P. Each opening is audited |
+| `POST /api/documents/{issuance_id}/release` | Personnel | `{ "received_by": "Maria Dela Cruz" }` (or the authorized representative). Request must be **Ready for Pickup** |
+
+The preview screen (wireframe Fig. 2.16): show `html` inside an `<iframe srcdoc="...">` (it is a full HTML page with its own
+styles, so an iframe keeps them from clashing with Bootstrap). Buttons: **Print** (`window.open(print_url)`), **Back to queue**,
+and, once printed, **Mark ready for pickup** (`PATCH /status` → `Ready for Pickup`), then **Record release**.
+
+A reprint (printer jammed, Table 2.8) is just opening `print_url` again: **same control number**, never a new one.
+
+Errors: 409 `not_approved`, 409 `already_generated` (open the existing one instead), 422 `resident_not_verified`,
+422 `photo_missing` (Barangay ID with no photo: return the request), 422 `template_missing`, 409 `not_ready`, 409 `already_released`.
 
 ### Resident records (staff console)
 
@@ -394,7 +414,6 @@ Personnel (Administrator read-only).
 
 | Feature | Increment |
 |---|---|
-| Generate document, preview/print, control number, record release | 3 |
 | Announcements (list, post, withdraw) | 4 |
 | Reports (summary, transactions, per purok, awaiting signature, CSV export) | 4 |
 | Audit trail viewer, backup and restore | 4 |

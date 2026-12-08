@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{DOCUMENT_NAME}} · {{CONTROL_NO}}</title>
+<!--
+  Shared layout for the certificates. The BODY placeholder below is replaced by the document's own template.
+  Placeholders are filled by api/documents.php; every value is HTML-escaped before insertion.
+  Do not write placeholder names with their double braces inside comments: they would be filled too.
+-->
+<style>
+  @page { size: letter; margin: 0.75in; }
+  * { box-sizing: border-box; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 12.5pt; color: #000; margin: 0; line-height: 1.6; }
+  .sheet { max-width: 7in; margin: 0 auto; padding: 0.25in 0; }
+  .letterhead { text-align: center; line-height: 1.3; border-bottom: 2px solid #000; padding-bottom: 10px; }
+  .letterhead .small { font-size: 11pt; }
+  .letterhead .office { font-weight: bold; font-size: 13pt; margin-top: 6px; letter-spacing: 0.5px; }
+  h1 { text-align: center; font-size: 18pt; letter-spacing: 2px; margin: 28px 0 22px; text-decoration: underline; }
+  p { text-align: justify; text-indent: 0.5in; margin: 0 0 14px; }
+  p.salutation { text-indent: 0; font-weight: bold; }
+  .signatures { margin-top: 56px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .sign { text-align: center; min-width: 2.6in; }
+  .sign .name { font-weight: bold; border-top: 1px solid #000; padding-top: 4px; text-transform: uppercase; }
+  .sign .title { font-size: 11pt; }
+  .footer { margin-top: 40px; font-size: 10pt; border-top: 1px solid #999; padding-top: 6px; display: flex; justify-content: space-between; }
+  .not-valid { font-size: 9.5pt; font-style: italic; text-align: center; margin-top: 8px; }
+  @media screen { body { background: #e9ecef; } .sheet { background: #fff; padding: 0.75in; margin: 20px auto; box-shadow: 0 2px 12px rgba(0,0,0,.15); } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="letterhead">
+    <div class="small">Republic of the Philippines</div>
+    <div class="small">Province of {{PROVINCE}}</div>
+    <div class="small">{{CITY}}</div>
+    <div class="office">BARANGAY {{BARANGAY_UPPER}}</div>
+    <div class="small">Office of the Punong Barangay</div>
+  </div>
+
+  {{BODY}}
+
+  <div class="signatures">
+    <div class="sign">
+      <div class="name">&nbsp;</div>
+      <div class="title">Signature of Applicant</div>
+    </div>
+    <div class="sign">
+      <div class="name">{{PUNONG_BARANGAY}}</div>
+      <div class="title">Punong Barangay</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Control No.: <strong>{{CONTROL_NO}}</strong></span>
+    <span>Reference No.: {{REFERENCE_NO}}</span>
+    <span>Issued: {{DATE_ISSUED}}</span>
+  </div>
+  <div class="footer" style="border-top:0;margin-top:0">
+    <span>Prepared by: {{PREPARED_BY}}</span>
+    <span>Fee: {{FEE}}</span>
+  </div>
+  <div class="not-valid">Not valid without the signature of the Punong Barangay and the official dry seal.</div>
+</div>
+</body>
+</html>

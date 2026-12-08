@@ -38,6 +38,15 @@ return [
         'mysql'     => 'C:/xampp/mysql/bin/mysql.exe',
     ],
 
+    // Printed on every generated document. Update when officials change.
+    'barangay' => [
+        'name'            => 'Lumbo',
+        'city'            => 'Valencia City',
+        'province'        => 'Bukidnon',
+        'punong_barangay' => 'HON. ________________',   // signs the documents
+        'secretary'       => '________________',        // prepared-by line
+    ],
+
     'uploads' => [
         'max_bytes' => 5 * 1024 * 1024,    // 5 MB per file
     ],

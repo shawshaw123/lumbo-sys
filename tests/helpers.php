@@ -129,3 +129,52 @@ function registration_form(array $overrides = []): array
         'username' => 'pedro', 'password' => 'Secret123', 'privacy_consent' => 'true',
     ], $overrides);
 }
+
+// --- Request helpers (shared by requests_test and documents_test) ---------------
+
+function type_id(string $name): int
+{
+    return (int) db_one('SELECT document_type_id FROM document_type WHERE document_name = ?', [$name])['document_type_id'];
+}
+
+/** Builds $_FILES['attachments'] the way PHP does for inputs named attachments[key]. */
+function attachment_files(array $byKey): array
+{
+    $out = ['name' => [], 'type' => [], 'tmp_name' => [], 'error' => [], 'size' => []];
+    foreach ($byKey as $key => $f) {
+        foreach ($out as $field => $_) {
+            $out[$field][$key] = $f[$field];
+        }
+    }
+    return ['attachments' => $out];
+}
+
+function pdf_bytes(): string
+{
+    return "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
+}
+
+/** Maria (verified) submits a Barangay Clearance with a valid ID. Returns the response. */
+function submit_clearance(string $purpose = 'Employment requirement'): Response
+{
+    login_as('maria');
+    return call('POST', '/api/requests', ['document_type_id' => type_id('Barangay Clearance'), 'purpose' => $purpose],
+        attachment_files(['valid_id' => fake_upload(pdf_bytes(), 'philid.pdf')]));
+}
+
+/** Submits as Maria, then walks the request to $status as the secretary. Returns the request id. */
+function request_at(string $status): int
+{
+    $id = submit_clearance()->body['request_id'];
+    login_as('secretary');
+    $path = [
+        'Under Review' => [['status' => 'Under Review']],
+        'Approved'     => [['status' => 'Under Review'], ['status' => 'Approved', 'requirements_checked' => true]],
+        'Returned'     => [['status' => 'Under Review'], ['status' => 'Returned', 'remarks' => 'ID photo is blurry.']],
+        'Rejected'     => [['status' => 'Under Review'], ['status' => 'Rejected', 'remarks' => 'Not a resident.']],
+    ][$status] ?? [];
+    foreach ($path as $step) {
+        assert_status(200, call('PATCH', "/api/requests/$id/status", $step));
+    }
+    return $id;
+}

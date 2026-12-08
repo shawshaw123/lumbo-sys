@@ -14,6 +14,7 @@ require_once __DIR__ . '/users.php';
 require_once __DIR__ . '/households.php';
 require_once __DIR__ . '/document_types.php';
 require_once __DIR__ . '/requests.php';
+require_once __DIR__ . '/documents.php';
 
 // --- System -----------------------------------------------------------------
 $router->get('/health', 'health_check');
@@ -62,7 +63,10 @@ $router->patch('/requests/{id:int}/urgent', 'requests_mark_urgent');
 $router->get('/attachments/{id:int}', 'attachments_show');
 
 // --- Increment 3: document generation and release --------------------------
-// (added in Increment 3)
+$router->post('/documents/{request_id:int}/generate', 'documents_generate');
+$router->get('/documents/{issuance_id:int}', 'documents_show');
+$router->get('/documents/{issuance_id:int}/print', 'documents_print');
+$router->post('/documents/{issuance_id:int}/release', 'documents_release');
 
 // --- Increment 4: reports, announcements, audit, backup ---------------------
 // (added in Increment 4)

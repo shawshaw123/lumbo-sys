@@ -1,7 +1,7 @@
 # Backend Plan — Barangay Lumbo Information & Document Request System (BIDIS)
 
 Source of truth: `Barangay final final final.pdf` (Ch. 2: Tables 2.2, 2.4, 2.5, 2.9; Listings 2.1–2.7).
-Status: Increments 0–2 done on the `backend` branch (PR #3 into `main`). Frontend guide: docs/FRONTEND_HANDOFF.md.
+Status: Increments 0–3 done on the `backend` branch (PR #3 into `main`). Frontend guide: docs/FRONTEND_HANDOFF.md.
 
 ## 0. Decisions (2026-12-08)
 
@@ -127,6 +127,14 @@ Table 2.9 lists 16 endpoints; the FRs need more. ✱ = not in Table 2.9.
 - Replaced attachments are deleted from disk only after the transaction commits.
 - Attachments are visible to the owning resident and Personnel only (Table 2.7); officials and admins see request data without files.
 
+## 6c. Increment 3 notes
+
+- Templates in `templates/`: HTML with `{{PLACEHOLDERS}}`. A body template is wrapped in `_certificate_layout.html`; a template starting with `<!DOCTYPE` (the Barangay ID card) is a full page.
+- Signatory names, city and province come from `config.barangay` (update when officials change).
+- Control number `<PREFIX>-<YEAR>-<request id>` (Listing 2.6). The document is re-rendered from the current record on each view, with the control number and issue date fixed; reprints keep the number.
+- The print page is served with a strict Content-Security-Policy (inline styles and data: images only).
+- Business Certification has no business-name/address columns; the template prints the request's purpose as the business description. Fix later with a details column if the barangay needs separate fields.
+
 ## 7. Build order (matches manuscript increments)
 
 | # | Increment | Backend deliverables |
@@ -134,7 +142,7 @@ Table 2.9 lists 16 endpoints; the FRs need more. ✱ = not in Table 2.9.
 | 0 ✅ | Foundation | layout, config, core/*, router, error log, `schema.sql` + `seed.sql`, vhost notes |
 | 1 ✅ | Accounts & residents | register, login/lock, logout, me, profile, users admin, residents search/verify/walk-in, households, duplicates/merge |
 | 2 ✅ | Core transaction | doc types, submit + attachments, queue, detail + history, status, urgent, resubmit, attachment download |
-| 3 | Documents | 5 templates, generate, preview/reprint, release |
+| 3 ✅ | Documents | 5 templates, generate, preview/reprint, release |
 | 4 | Reports & rest | 4 reports + CSV, announcements, audit viewer, backup/restore |
 | 5 (started) | Handoff | `FRONTEND_HANDOFF.md`: endpoint contracts, payload field names, error codes, migration from `api.js` mock |
 

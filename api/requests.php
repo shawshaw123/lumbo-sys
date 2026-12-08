@@ -16,7 +16,7 @@
  *                            \-> Returned -> (resubmit) -> Submitted
  *                            \-> Rejected (final)
  * Approved -> For Printing happens only by generating the document, and Ready for Pickup -> Released only
- * by recording the release (Increment 3), because each of those steps writes an issuance record.
+ * by recording the release (api/documents.php), because each of those steps writes an issuance record.
  */
 declare(strict_types=1);
 
@@ -102,7 +102,7 @@ const REQUEST_SELECT = "
     SELECT dr.*, dt.document_name, dt.fee, dt.processing_days, dt.requirements,
            r.first_name, r.middle_name, r.last_name, r.suffix, r.purok, r.verification_status,
            pa.display_name AS processed_by_name,
-           di.control_number
+           di.control_number, di.issuance_id, di.date_released, di.received_by
       FROM document_request dr
       JOIN document_type dt ON dt.document_type_id = dr.document_type_id
       JOIN resident r       ON r.resident_id = dr.resident_id
@@ -127,6 +127,7 @@ function request_out(array $r, bool $forStaff): array
         'date_submitted'     => iso_dt($r['date_submitted']),
         'date_processed'     => iso_dt($r['date_processed']),
         'control_number'     => $r['control_number'],
+        'date_released'      => iso_dt($r['date_released']),
     ] + request_due($r);
 
     if ($forStaff) {
@@ -137,6 +138,8 @@ function request_out(array $r, bool $forStaff): array
             'verification_status' => $r['verification_status'],
             'urgency_reason'      => $r['urgency_reason'],
             'processed_by_name'   => $r['processed_by_name'],
+            'issuance_id'         => $r['issuance_id'] === null ? null : (int) $r['issuance_id'],
+            'received_by'         => $r['received_by'],
         ];
     }
     return $out;
@@ -221,7 +224,7 @@ function request_history(int $requestId, bool $forStaff): array
            FROM audit_log al
            LEFT JOIN user_account ua ON ua.account_id = al.account_id
           WHERE al.table_affected = 'document_request' AND al.record_id = ?
-            AND (al.action IN ('SUBMIT_REQUEST', 'RESUBMIT_REQUEST', 'GENERATE_DOCUMENT', 'RELEASE_DOCUMENT')
+            AND (al.action IN ('SUBMIT_REQUEST', 'RESUBMIT_REQUEST')
                  OR al.action LIKE 'STATUS\\_%'" . ($forStaff ? " OR al.action IN ('MARK_URGENT', 'UNMARK_URGENT', 'REPLACE_ATTACHMENT')" : '') . ")
           ORDER BY al.log_id",
         [$requestId]
@@ -229,8 +232,6 @@ function request_history(int $requestId, bool $forStaff): array
     return array_map(function ($h) use ($forStaff) {
         $status = match (true) {
             in_array($h['action'], ['SUBMIT_REQUEST', 'RESUBMIT_REQUEST'], true) => STATUS_SUBMITTED,
-            $h['action'] === 'GENERATE_DOCUMENT'                                  => STATUS_FOR_PRINTING,
-            $h['action'] === 'RELEASE_DOCUMENT'                                   => STATUS_RELEASED,
             str_starts_with($h['action'], 'STATUS_')                              => ucwords(strtolower(str_replace('_', ' ', substr($h['action'], 7)))),
             default                                                               => null,
         };
