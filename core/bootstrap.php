@@ -15,5 +15,6 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/validate.php';
 require_once __DIR__ . '/upload.php';
 require_once __DIR__ . '/router.php';
+require_once __DIR__ . '/backup.php';
 
 date_default_timezone_set(config('app.timezone', 'Asia/Manila'));

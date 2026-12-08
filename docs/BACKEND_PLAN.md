@@ -135,6 +135,15 @@ Table 2.9 lists 16 endpoints; the FRs need more. ✱ = not in Table 2.9.
 - The print page is served with a strict Content-Security-Policy (inline styles and data: images only).
 - Business Certification has no business-name/address columns; the template prints the request's purpose as the business description. Fix later with a details column if the barangay needs separate fields.
 
+## 6d. Increment 4 notes
+
+- Reports count from what happened in the period: received = submitted in the period, released = released in the period, returned/rejected = audit events in the period. Average processing time is submission to release, in calendar days.
+- CSV exports start with a UTF-8 BOM (so Excel shows ñ correctly), and cells starting with `= + - @` are prefixed with `'` to block formula injection.
+- Announcements are never deleted, only withdrawn (`is_published = 0`).
+- Backups are `mysqldump` files in `storage/backups`, named `bidis-YYYYMMDD-HHMMSS-<label>.sql`. The DB password goes in a temporary option file, never on the command line. A restore checks the file (dump header and all nine tables) and saves a `pre-restore` backup first.
+- `tools/backup.php` is the scheduled daily backup (Windows Task Scheduler). It keeps the newest `backups.keep_daily` (30) daily files.
+- Uploaded files (`storage/uploads`) are not in the SQL dump: the external-drive copy must include that folder too.
+
 ## 7. Build order (matches manuscript increments)
 
 | # | Increment | Backend deliverables |
@@ -143,7 +152,7 @@ Table 2.9 lists 16 endpoints; the FRs need more. ✱ = not in Table 2.9.
 | 1 ✅ | Accounts & residents | register, login/lock, logout, me, profile, users admin, residents search/verify/walk-in, households, duplicates/merge |
 | 2 ✅ | Core transaction | doc types, submit + attachments, queue, detail + history, status, urgent, resubmit, attachment download |
 | 3 ✅ | Documents | 5 templates, generate, preview/reprint, release |
-| 4 | Reports & rest | 4 reports + CSV, announcements, audit viewer, backup/restore |
+| 4 ✅ | Reports & rest | 4 reports + CSV, announcements, audit viewer, backup/restore |
 | 5 (started) | Handoff | `FRONTEND_HANDOFF.md`: endpoint contracts, payload field names, error codes, migration from `api.js` mock |
 
 Testing: a `tests/` folder of plain PHP scripts hitting a test DB, mapped to TC-01…TC-16 (Table 2.12).

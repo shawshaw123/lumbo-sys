@@ -169,3 +169,28 @@ function file_response(string $path, string $mime, string $downloadName): Respon
         readfile($path);
     });
 }
+
+/**
+ * A CSV download (FR-39: reports exported for printing and for higher local government units).
+ * Starts with a UTF-8 byte-order mark so Excel shows ñ and other characters correctly.
+ *
+ * @param string[]          $headers column titles
+ * @param array<int, array> $rows    each row in the same order as $headers
+ */
+function csv_response(string $filename, array $headers, array $rows): Response
+{
+    $safe = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename);
+    return new Response(200, function () use ($safe, $headers, $rows) {
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $safe . '"');
+        header('Cache-Control: private, no-store');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, $headers);
+        foreach ($rows as $row) {
+            // Neutralize spreadsheet formulas in text cells (CSV injection): =, +, -, @ at the start.
+            fputcsv($out, array_map(fn($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v, $row));
+        }
+        fclose($out);
+    });
+}

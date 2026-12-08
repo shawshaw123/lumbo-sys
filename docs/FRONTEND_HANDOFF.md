@@ -1,8 +1,8 @@
 # Frontend Handoff: Connecting the Pages to the Real Backend
 
 For: Mark (resident portal) and Christian (staff console / admin screens).
-Backend status: Increments 0–3 are done (accounts, residents, households, document types, requests, document generation and release).
-Reports, announcements, audit viewer and backup (Increment 4) come later; see the last section.
+Backend status: all increments are done: accounts, residents, households, document types, requests, document generation
+and release, reports, announcements, the audit trail viewer, and backup and restore. Every mock function now has a real endpoint.
 
 Your pages don't need a redesign. Most of the work is replacing the `localStorage` mock in
 `public/assets/js/api.js` with calls to the endpoints below, and renaming some fields.
@@ -174,8 +174,12 @@ The 20-minute warning timer in `app.js` can stay as a UI nicety. The server enfo
 | `toggleUserLockOrActive(id, "toggleActive")` | `PATCH /api/users/{id}` `{account_status}` | |
 | `toggleUserLockOrActive(id, "resetPassword"/"unlock")` | `POST /api/users/{id}/reset-password` | a reset also unlocks |
 | `addAuditLog(...)` | remove | the server writes the audit log itself |
-| `getAnnouncements` / `postAnnouncement` / `withdrawAnnouncement` | Increment 4 | keep the mock for now |
-| `getAuditLogs()` | Increment 4 | keep the mock for now |
+| `getAnnouncements()` | `GET /api/announcements` | public, no log-in needed |
+| `postAnnouncement(a)` | `POST /api/announcements` | Personnel, Administrator |
+| `withdrawAnnouncement(id)` | `PATCH /api/announcements/{id}` `{ "is_published": false }` | kept on record, just hidden |
+| `getAuditLogs()` | `GET /api/audit` | Administrator only; filters in §5 |
+| — | `GET /api/reports/...` | new: the four reports, see §5 |
+| — | `POST /api/backup`, `GET /api/backups`, `POST /api/restore` | new: admin backup screen |
 
 **Field renames** in request objects:
 
@@ -408,14 +412,68 @@ Personnel (Administrator read-only).
 | `PATCH /api/users/{id}` | `{ display_name?, role?, account_status: "Active"/"Inactive" }`. Admins cannot change their own role or deactivate themselves (409) |
 | `POST /api/users/{id}/reset-password` | `{ temporary_password }`. Also unlocks a locked account |
 
+### Reports (officials' dashboard and staff reports)
+
+Personnel, Official and Administrator. Residents get 403. Every report takes `?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD`
+(default: first of this month to today; 422 if `date_to` is before `date_from`) and **`&format=csv`** to download a
+spreadsheet instead of JSON (FR-39). For a CSV, just point a link at the URL: `<a href="/api/reports/summary?format=csv&...">`;
+the session cookie goes along and the browser saves the file.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/reports/summary` | `items[]` per document type: `document_name, received, released, returned, rejected, avg_processing_days, allowed_processing_days`, plus `totals` (FR-35, FR-37) |
+| `GET /api/reports/transactions` | `items[]`: every request submitted or released in the period: `reference_number, document_name, resident_name, purok, purpose, status, date_submitted, processed_by_name, date_processed, control_number, generated_by_name, date_released, released_by_name, received_by` (FR-34) |
+| `GET /api/reports/purok` | `items[]`: `purok, residents, verified_residents, households`, plus `totals`. Counts only, no names (FR-36). Takes no dates: it is the current count, with `as_of` |
+| `GET /api/reports/awaiting-signature` | `awaiting_signature[]` (documents in For Printing, any date) and `released[]` (released in the period, with `released_by_name` and `received_by`) (FR-38) |
+
+A period with no transactions returns zeros, not an error (TC-14): show "No transactions in this period" when `totals.received` is 0.
+
+### Announcements
+
+| Endpoint | Who | Notes |
+|---|---|---|
+| `GET /api/announcements?page=&per_page=` | anyone (landing page, resident portal) | published only, **pinned first**, then newest |
+| `GET /api/announcements?include_unpublished=1` | Personnel, Administrator | also the withdrawn ones, for the manage screen |
+| `POST /api/announcements` | Personnel, Administrator | `{ title, content, summary?, category? ("General" by default), is_pinned?, is_published? (true by default) }` → 201 |
+| `PATCH /api/announcements/{id}` | Personnel, Administrator | any of the same fields. `{ "is_published": false }` withdraws, `true` republishes |
+
+Each item: `announcement_id, title, summary, content, category, is_pinned, is_published, date_posted, posted_by_name`.
+There is no delete: a withdrawn announcement stays on record (FR-47). Show `content` with `textContent`, never `innerHTML`.
+
+### Audit trail (admin screen)
+
+Administrator only (FR-50).
+
+**`GET /api/audit`**, filters all optional: `account_id`, `action` (e.g. `FAILED_LOGIN`, case doesn't matter), `table`,
+`record_id`, `reference` (a request's reference number: shows every action on that request, TC-16), `date_from`, `date_to`,
+plus `page` / `per_page`. Newest first. Add `format=csv` to download the filtered list.
+
+Each item: `log_id, date_time, account_id, actor` ("Anonymous" for failed log-ins by unknown usernames)`, username, role,
+action, table_affected, record_id, reference_number, details, ip_address`.
+
+**`GET /api/audit/actions`** → `{ items: ["ACCESS_DENIED", "APPROVE...", ...] }`: the action names that exist, for the filter dropdown.
+
+### Backup and restore (admin screen)
+
+Administrator only (FR-45).
+
+| Endpoint | Notes |
+|---|---|
+| `POST /api/backup` | makes a backup now. 201 → `{ name, size_bytes, created_at, label, download_url }`. Can take a few seconds: disable the button and show a spinner |
+| `GET /api/backups` | `items[]`, newest first, same fields. `label` is `manual`, `daily` (scheduled), `pre-restore` (automatic safety copy) or `uploaded` |
+| `GET /api/backups/{name}` | downloads the `.sql` file (use `download_url` as a link) to copy to the external drive |
+| `POST /api/restore` | **replaces all data.** JSON `{ "backup": "<name>", "confirm": "RESTORE" }` for a server backup, or FormData with a `backup_file` field (a `.sql` from the drive) and `confirm=RESTORE` |
+
+Restore screen: make the admin **type RESTORE** in a box (the server checks it; 422 without it), and warn that everything
+since that backup is lost. The response is `{ restored_from, safety_backup, logged_out }`. Before restoring, the server saves
+the current data as `safety_backup`, so a wrong restore can be undone by restoring that file. If `logged_out` is true,
+the admin's account didn't exist in the backup: send them to the log-in page.
+
+Errors: 422 `invalid_backup` (not a backup of this system, or missing tables; the message says which), 404 `backup_not_found`,
+500 `backup_failed` / `restore_failed` (show the message; it says what to do).
+
 ---
 
-## 6. Not built yet (keep the mock for these)
+## 6. Questions
 
-| Feature | Increment |
-|---|---|
-| Announcements (list, post, withdraw) | 4 |
-| Reports (summary, transactions, per purok, awaiting signature, CSV export) | 4 |
-| Audit trail viewer, backup and restore | 4 |
-
-This file will be updated as each one lands. Questions: message Ethan.
+Message Ethan. Run `php tests/run.php` after pulling `main` to confirm the backend works on your machine.

@@ -5,32 +5,6 @@
  */
 declare(strict_types=1);
 
-/** Maria submits a request for $docName (with every file it needs) and the secretary approves it. Returns the request id. */
-function approved_request(string $docName = 'Barangay Clearance', string $purpose = 'Employment requirement'): int
-{
-    login_as('maria');
-    $type = db_one('SELECT document_type_id, requirements FROM document_type WHERE document_name = ?', [$docName]);
-    $files = [];
-    foreach (json_decode($type['requirements'], true) as $req) {
-        $files[$req['key']] = $req['key'] === 'photo' ? fake_upload(png_bytes(), 'me.png') : fake_upload(pdf_bytes(), 'doc.pdf');
-    }
-    $res = call('POST', '/api/requests', ['document_type_id' => $type['document_type_id'], 'purpose' => $purpose], attachment_files($files));
-    assert_status(201, $res);
-    $id = $res->body['request_id'];
-    login_as('secretary');
-    assert_status(200, call('PATCH', "/api/requests/$id/status", ['status' => 'Under Review']));
-    assert_status(200, call('PATCH', "/api/requests/$id/status", ['status' => 'Approved', 'requirements_checked' => true]));
-    return $id;
-}
-
-/** Runs a streamed response and returns what it printed. */
-function stream_output(Response $res): string
-{
-    ob_start();
-    @($res->body)();
-    return (string) ob_get_clean();
-}
-
 return [
 
     'TC-11 generating from a verified record fills the template and assigns a control number' => function () {
