@@ -8,12 +8,42 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/health.php';
+require_once __DIR__ . '/residents.php';
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/users.php';
+require_once __DIR__ . '/households.php';
 
 // --- System -----------------------------------------------------------------
 $router->get('/health', 'health_check');
 
 // --- Increment 1: accounts, residents, households ---------------------------
-// (added in Increment 1)
+$router->post('/register', 'auth_register');
+$router->post('/login', 'auth_login');
+$router->post('/logout', 'auth_logout');
+$router->get('/me', 'auth_me');
+$router->patch('/me/profile', 'auth_update_profile');
+$router->post('/me/password', 'auth_change_password');
+
+$router->get('/users', 'users_index');
+$router->post('/users', 'users_store');
+$router->patch('/users/{id:int}', 'users_update');
+$router->post('/users/{id:int}/reset-password', 'users_reset_password');
+
+$router->get('/residents', 'residents_index');
+$router->post('/residents', 'residents_store');
+$router->post('/residents/merge', 'residents_merge');
+$router->get('/residents/{id:int}', 'residents_show');
+$router->patch('/residents/{id:int}', 'residents_update');
+$router->get('/residents/{id:int}/duplicates', 'residents_duplicates');
+$router->post('/residents/{id:int}/verify', 'residents_verify');
+$router->get('/residents/{id:int}/id-file', 'residents_id_file');
+
+$router->get('/households', 'households_index');
+$router->post('/households', 'households_store');
+$router->get('/households/{id:int}', 'households_show');
+$router->patch('/households/{id:int}', 'households_update');
+$router->post('/households/{id:int}/members', 'households_add_member');
+$router->delete('/households/{id:int}/members/{resident_id:int}', 'households_remove_member');
 
 // --- Increment 2: document types and requests -------------------------------
 // (added in Increment 2)

@@ -24,6 +24,7 @@ if ($testDb === (string) config('db.name')) {
 config_set('db.name', $testDb);
 config_set('paths.uploads', sys_get_temp_dir() . '/bidis_test_uploads');
 config_set('paths.logs', sys_get_temp_dir() . '/bidis_test_logs');
+config_set('uploads.mover', 'rename');   // fake uploads are plain temp files, not real HTTP uploads
 install_database($testDb, demo: true, fresh: true);
 ensure_storage();
 

@@ -1,7 +1,7 @@
 # Backend Plan — Barangay Lumbo Information & Document Request System (BIDIS)
 
 Source of truth: `Barangay final final final.pdf` (Ch. 2: Tables 2.2, 2.4, 2.5, 2.9; Listings 2.1–2.7).
-Status: Increment 0 (foundation) done on branch `increment-0-backend`. See docs/SETUP.md to run it.
+Status: Increment 0 (foundation) in PR #1. Increment 1 (accounts, residents, households) on `increment-1-accounts`. See docs/SETUP.md to run it.
 
 ## 0. Decisions (2026-12-08)
 
@@ -67,7 +67,7 @@ document_issuance · announcement · audit_log. Built exactly per data dictionar
 | Announcement category/pinned/summary used by Mark's UI | added `summary`, `category`, `is_pinned` |
 
 Status history (Table 2.9 promises it) is derived from `audit_log` rows `STATUS_*` for the request.
-Account lock = count `FAILED_LOGIN` since `last_login` ≥ 5 → 423 (Listing 2.3); admin password reset clears it.
+Account lock = 5+ `FAILED_LOGIN` audit rows since the account's last LOGIN / REGISTER / CREATE_USER / RESET_PASSWORD / CHANGE_PASSWORD row → 423 (Listing 2.3). Counted by audit-log order, not timestamps, so same-second events count correctly. Admin password reset unlocks.
 
 ## 5. API surface
 
@@ -75,7 +75,7 @@ Table 2.9 lists 16 endpoints; the FRs need more. ✱ = not in Table 2.9.
 
 **Auth / self**
 - `POST /api/register` (multipart) — Public
-- `POST /api/login` · `POST /api/logout`✱ · `GET /api/me`✱
+- `POST /api/login` · `POST /api/logout`✱ · `GET /api/me`✱ · `POST /api/me/password`✱ (change own password)
 - `PATCH /api/me/profile`✱ — contact/email/address; name or birth-date change ⇒ `verification_status = Unverified` (FR-03)
 
 **Document types**
@@ -124,7 +124,7 @@ Table 2.9 lists 16 endpoints; the FRs need more. ✱ = not in Table 2.9.
 | # | Increment | Backend deliverables |
 |---|---|---|
 | 0 ✅ | Foundation | layout, config, core/*, router, error log, `schema.sql` + `seed.sql`, vhost notes |
-| 1 | Accounts & residents | register, login/lock, logout, me, profile, users admin, residents search/verify/walk-in, households, duplicates/merge |
+| 1 ✅ | Accounts & residents | register, login/lock, logout, me, profile, users admin, residents search/verify/walk-in, households, duplicates/merge |
 | 2 | Core transaction | doc types, submit + attachments, queue, detail + history, status, urgent, resubmit, attachment download |
 | 3 | Documents | 5 templates, generate, preview/reprint, release |
 | 4 | Reports & rest | 4 reports + CSV, announcements, audit viewer, backup/restore |

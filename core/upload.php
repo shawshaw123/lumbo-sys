@@ -69,7 +69,7 @@ function store_upload(array $checked, ?callable $mover = null): string
 {
     $dir = upload_dir();
     $stored = bin2hex(random_bytes(16)) . '.' . MIME_EXTENSION[$checked['mime']];
-    $mover ??= 'move_uploaded_file';
+    $mover ??= config('uploads.mover', 'move_uploaded_file');   // tests set 'rename'
     if (!$mover($checked['tmp_name'], $dir . '/' . $stored)) {
         fail(500, 'storage_failed', 'The file could not be saved. Please contact the barangay office.');
     }
