@@ -10,6 +10,7 @@ const LumboApp = (() => {
   const ALLOWED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".pdf"];
 
   let inactivityCheckTimer = null;
+  let lastActivityAt = Date.now();
   let warningShown = false;
 
   function formatPeso(amount) {
@@ -99,16 +100,19 @@ const LumboApp = (() => {
     const navMount = document.getElementById("navbar-mount");
     if (!navMount) return;
 
-    const fullName = user ? `${user.firstName} ${user.lastName}` : "User";
+    const fullName = user
+      ? user.display_name || user.resident?.full_name || user.username || "User"
+      : "User";
+    const roleKey = user?.roleKey;
     const roleLabel = {
       resident: "Resident",
       personnel: "Barangay Personnel",
       official: "Barangay Official",
       admin: "System Admin"
-    }[user?.role] || "Portal";
+    }[roleKey] || "Portal";
 
-    const links = getNavLinksForRole(user?.role, activePage);
-    const homeHref = LumboAPI.ROLE_HOME[user?.role] || "index.html";
+    const links = getNavLinksForRole(roleKey, activePage);
+    const homeHref = LumboAPI.ROLE_HOME[roleKey] || "index.html";
 
     navMount.innerHTML = `
       <nav class="navbar navbar-expand-lg navbar-dark navbar-lumbo sticky-top">
@@ -230,10 +234,15 @@ const LumboApp = (() => {
     `;
     document.body.appendChild(wrapper.firstElementChild);
 
-    document.getElementById("btn-timeout-stay").addEventListener("click", () => {
-      LumboAPI.touchSession();
+    document.getElementById("btn-timeout-stay").addEventListener("click", async () => {
+      lastActivityAt = Date.now();
       warningShown = false;
       bootstrap.Modal.getInstance(document.getElementById("sessionTimeoutModal"))?.hide();
+      try {
+        await LumboAPI.getMe({ redirectOn401: true });
+      } catch {
+        // 401 handler redirects if session already expired on server
+      }
     });
 
     document.getElementById("btn-timeout-logout").addEventListener("click", async () => {
@@ -244,17 +253,16 @@ const LumboApp = (() => {
 
   function startInactivityWatcher() {
     ensureTimeoutModal();
+    lastActivityAt = Date.now();
     const events = ["click", "keydown", "mousemove", "scroll", "touchstart"];
     const onActivity = () => {
-      if (!warningShown) LumboAPI.touchSession();
+      if (!warningShown) lastActivityAt = Date.now();
     };
     events.forEach((evt) => window.addEventListener(evt, onActivity, { passive: true }));
 
     if (inactivityCheckTimer) clearInterval(inactivityCheckTimer);
     inactivityCheckTimer = setInterval(async () => {
-      const session = LumboAPI.getSession();
-      if (!session) return;
-      const elapsed = Date.now() - session.lastActivity;
+      const elapsed = Date.now() - lastActivityAt;
       const remaining = Math.max(0, SESSION_TIMEOUT_MS - elapsed);
 
       const countdownEl = document.getElementById("session-countdown");
@@ -276,37 +284,16 @@ const LumboApp = (() => {
   }
 
   async function requireRoleAuth(allowedRole, activePage) {
-    const session = LumboAPI.getSession();
-    if (!session) {
-      window.location.href = "index.html";
-      return null;
-    }
-    if (session.role !== allowedRole) {
-      LumboAPI.addAuditLog(
-        `${session.userId} (${session.role})`,
-        "ACCESS_DENIED",
-        window.location.pathname,
-        `Attempted to open ${allowedRole}-only page.`
-      );
-      LumboAPI.clearSession();
-      window.location.href = "index.html?reason=denied";
-      return null;
-    }
-    const elapsed = Date.now() - session.lastActivity;
-    if (elapsed >= SESSION_TIMEOUT_MS) {
-      LumboAPI.clearSession();
-      window.location.href = "index.html?reason=timeout";
-      return null;
-    }
-
-    const user = await LumboAPI.getCurrentUser();
+    const user = await LumboAPI.getMe({ redirectOn401: true });
     if (!user) {
-      LumboAPI.clearSession();
       window.location.href = "index.html";
       return null;
     }
+    if (user.roleKey !== allowedRole) {
+      window.location.href = LumboAPI.ROLE_HOME[user.roleKey] || "index.html?reason=denied";
+      return null;
+    }
 
-    LumboAPI.touchSession();
     renderNavbar(activePage, user);
     renderFooter();
     startInactivityWatcher();

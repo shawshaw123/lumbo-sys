@@ -2,11 +2,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   const user = await LumboApp.requireResidentAuth("dashboard");
   if (!user) return;
 
-  document.getElementById("resident-name").textContent = `${user.firstName} ${user.lastName}`;
-  document.getElementById("resident-purok").textContent = `${user.purok} • ID: ${user.id}`;
+  const res = user.resident || {};
+  const fullName = res.full_name || user.display_name || user.username;
+  document.getElementById("resident-name").textContent = fullName;
+  document.getElementById("resident-purok").textContent =
+    `${res.purok || "Barangay Lumbo"} • Resident ID: ${res.resident_id || user.account_id} (${res.verification_status || "Pending"})`;
+
+  if (res.verification_status && res.verification_status !== "Verified") {
+    const banner = document.getElementById("action-needed-banner");
+    banner.classList.remove("d-none");
+    document.getElementById("action-needed-text").textContent =
+      `Your resident account is currently "${res.verification_status}". Barangay Personnel must verify your uploaded ID before you can submit document requests.`;
+  }
 
   const [requests, announcements] = await Promise.all([
-    LumboAPI.getMyRequests(),
+    LumboAPI.getRequests({ per_page: 50 }),
     LumboAPI.getAnnouncements()
   ]);
 
@@ -22,11 +32,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("stat-attention").textContent = attentionList.length;
   document.getElementById("stat-released").textContent = releasedCount;
 
-  if (attentionList.length > 0) {
+  if (attentionList.length > 0 && res.verification_status === "Verified") {
     const banner = document.getElementById("action-needed-banner");
     banner.classList.remove("d-none");
     document.getElementById("action-needed-text").textContent =
-      `You have ${attentionList.length} request(s) marked Returned or Rejected. Read the staff note and resubmit.`;
+      `You have ${attentionList.length} request(s) marked Returned or Rejected. Read the remarks and resubmit if needed.`;
   }
 
   const reqContainer = document.getElementById("recent-requests-list");
@@ -44,15 +54,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       <div class="border rounded-3 p-3">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
           <div>
-            <div class="fw-bold">${LumboApp.escapeHtml(r.docTypeName)}</div>
-            <div class="small text-muted">Ref: <code>${LumboApp.escapeHtml(r.refNumber)}</code> &middot; ${LumboApp.formatDate(r.submittedAt)}</div>
+            <div class="fw-bold">${LumboApp.escapeHtml(r.document_name)}</div>
+            <div class="small text-muted">Ref: <code>${LumboApp.escapeHtml(r.reference_number)}</code> &middot; ${LumboApp.formatDate(r.date_submitted)}</div>
           </div>
           ${LumboApp.getStatusBadgeHtml(r.status)}
         </div>
         ${
-          r.staffNote && ["Returned", "Rejected"].includes(r.status)
+          r.remarks && ["Returned", "Rejected"].includes(r.status)
             ? `<div class="mt-2 p-2 rounded bg-warning-subtle small text-dark">
-                 <strong>Staff Note:</strong> ${LumboApp.escapeHtml(r.staffNote)}
+                 <strong>Remarks:</strong> ${LumboApp.escapeHtml(r.remarks)}
                </div>`
             : ""
         }
@@ -62,20 +72,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const annContainer = document.getElementById("dashboard-announcements-list");
-  annContainer.innerHTML = announcements
-    .slice(0, 3)
-    .map(
-      (a) => `
-      <div class="border rounded-3 p-3">
-        <div class="d-flex justify-content-between align-items-center mb-1">
-          <span class="badge ${a.pinned ? "bg-success" : "bg-secondary-subtle text-dark"}">
-            ${a.pinned ? "Pinned" : LumboApp.escapeHtml(a.category)}
-          </span>
-          <span class="small text-muted">${LumboApp.formatDate(a.publishedAt)}</span>
-        </div>
-        <div class="fw-semibold mb-1">${LumboApp.escapeHtml(a.title)}</div>
-        <p class="small text-muted mb-0">${LumboApp.escapeHtml(a.summary)}</p>
-      </div>`
-    )
-    .join("");
+  annContainer.innerHTML = announcements.length
+    ? announcements
+        .slice(0, 3)
+        .map(
+          (a) => `
+          <div class="border rounded-3 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge ${a.is_pinned ? "bg-success" : "bg-secondary-subtle text-dark"}">
+                ${a.is_pinned ? "Pinned" : LumboApp.escapeHtml(a.category || "General")}
+              </span>
+              <span class="small text-muted">${LumboApp.formatDate(a.date_posted)}</span>
+            </div>
+            <div class="fw-semibold mb-1">${LumboApp.escapeHtml(a.title)}</div>
+            <p class="small text-muted mb-0">${LumboApp.escapeHtml(a.summary || a.content)}</p>
+          </div>`
+        )
+        .join("")
+    : `<div class="text-muted small">No announcements posted yet.</div>`;
 });

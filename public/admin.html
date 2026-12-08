@@ -22,7 +22,7 @@
       </div>
       <div class="d-flex gap-2">
         <button class="btn btn-outline-lumbo" id="btn-backup-db">
-          <i class="bi bi-download me-1"></i>Backup JSON
+          <i class="bi bi-download me-1"></i>Backup SQL
         </button>
         <button class="btn btn-lumbo" data-bs-toggle="modal" data-bs-target="#createUserModal">
           <i class="bi bi-person-plus me-1"></i>Create Account
@@ -41,7 +41,7 @@
                 <tr>
                   <th>ID</th>
                   <th>Name</th>
-                  <th>Email</th>
+                  <th>Username</th>
                   <th>Role</th>
                   <th>Status</th>
                   <th class="text-end">Actions</th>
@@ -81,30 +81,27 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body">
-            <div class="row g-2 mb-3">
-              <div class="col-6">
-                <label class="form-label fw-semibold">First Name *</label>
-                <input type="text" id="cu-first" class="form-control" required>
-              </div>
-              <div class="col-6">
-                <label class="form-label fw-semibold">Last Name *</label>
-                <input type="text" id="cu-last" class="form-control" required>
-              </div>
+            <div class="mb-3">
+              <label for="cu-display-name" class="form-label fw-semibold">Display Name *</label>
+              <input type="text" id="cu-display-name" class="form-control" placeholder="e.g., Juan Dela Cruz" required>
             </div>
             <div class="mb-3">
-              <label class="form-label fw-semibold">Email *</label>
-              <input type="email" id="cu-email" class="form-control" required>
+              <label for="cu-username" class="form-label fw-semibold">Username *</label>
+              <input type="text" id="cu-username" class="form-control" minlength="4" maxlength="50" placeholder="e.g., clerk2" required>
             </div>
-            <div class="mb-2">
-              <label class="form-label fw-semibold">Role *</label>
+            <div class="mb-3">
+              <label for="cu-role" class="form-label fw-semibold">Role *</label>
               <select id="cu-role" class="form-select">
-                <option value="personnel">Barangay Personnel</option>
-                <option value="official">Barangay Official</option>
-                <option value="admin">System Administrator</option>
-                <option value="resident">Resident</option>
+                <option value="Personnel">Barangay Personnel</option>
+                <option value="Official">Barangay Official</option>
+                <option value="Administrator">System Administrator</option>
               </select>
             </div>
-            <div class="form-text">Default password: <code>Password123!</code></div>
+            <div class="mb-2">
+              <label for="cu-password" class="form-label fw-semibold">Temporary Password *</label>
+              <input type="password" id="cu-password" class="form-control" value="Password123!" minlength="8" required>
+            </div>
+            <div class="form-text">Residents register themselves via the public registration tab.</div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

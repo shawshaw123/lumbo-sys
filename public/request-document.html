@@ -39,17 +39,7 @@
             <textarea class="form-control" id="req-purpose" rows="3" placeholder="e.g., Pre-employment requirement, scholarship application, bank account opening..." required></textarea>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label fw-semibold">Valid ID / Supporting Requirement (JPG, PNG, or PDF &le; 5 MB) *</label>
-            <input type="file" class="form-control" id="req-file-id" accept=".jpg,.jpeg,.png,.pdf" required>
-            <div id="req-file-id-feedback" class="form-text">Accepted formats: JPG, PNG, PDF up to 5 MB.</div>
-          </div>
-
-          <div id="photo-upload-group" class="mb-3 d-none">
-            <label class="form-label fw-semibold">1x1 or 2x2 ID Photo for Barangay ID (JPG or PNG &le; 5 MB) *</label>
-            <input type="file" class="form-control" id="req-file-photo" accept=".jpg,.jpeg,.png">
-            <div id="req-file-photo-feedback" class="form-text">Clear photo with white background required for Barangay ID.</div>
-          </div>
+          <div id="req-dynamic-attachments" class="d-grid gap-3 mb-3"></div>
 
           <div class="d-grid d-sm-flex justify-content-end gap-2 mt-4">
             <a href="dashboard.html" class="btn btn-outline-secondary">Cancel</a>

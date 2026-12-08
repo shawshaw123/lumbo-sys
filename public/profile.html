@@ -87,6 +87,27 @@
               </button>
             </div>
           </form>
+
+          <hr class="my-4">
+          <h2 class="h5 fw-bold mb-3">Change Password</h2>
+          <div id="password-error" class="alert alert-danger d-none small"></div>
+          <form id="password-form" novalidate>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="pw-current" class="form-label fw-semibold">Current Password *</label>
+                <input type="password" class="form-control" id="pw-current" required>
+              </div>
+              <div class="col-md-6">
+                <label for="pw-new" class="form-label fw-semibold">New Password *</label>
+                <input type="password" class="form-control" id="pw-new" minlength="8" placeholder="8+ chars with a letter and digit" required>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end mt-3">
+              <button type="submit" class="btn btn-outline-lumbo px-4">
+                <i class="bi bi-key me-1"></i>Update Password
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>

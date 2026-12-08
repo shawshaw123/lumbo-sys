@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     "Released"
   ];
 
-  let allRequests = await LumboAPI.getMyRequests();
+  let allRequests = await LumboAPI.getRequests({ per_page: 50 });
   const listEl = document.getElementById("requests-list");
   const searchInput = document.getElementById("req-search");
   const statusSelect = document.getElementById("req-status-filter");
@@ -20,8 +20,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const initialStatus = urlParams.get("status");
   if (initialStatus) statusSelect.value = initialStatus;
 
+  let activeResubmitId = null;
   let activeResubmitRef = null;
-  let newResubmitFileMeta = null;
+  let activeResubmitReqs = [];
+  let resubmitFiles = {};
   const resubmitModal = new bootstrap.Modal(document.getElementById("resubmitModal"));
 
   function renderStepper(status) {
@@ -48,9 +50,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       const matchStatus = st === "ALL" || r.status === st;
       const matchSearch =
         !q ||
-        r.refNumber.toLowerCase().includes(q) ||
-        r.docTypeName.toLowerCase().includes(q) ||
-        r.purpose.toLowerCase().includes(q);
+        (r.reference_number || "").toLowerCase().includes(q) ||
+        (r.document_name || "").toLowerCase().includes(q) ||
+        (r.purpose || "").toLowerCase().includes(q);
       return matchStatus && matchSearch;
     });
 
@@ -65,41 +67,43 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     listEl.innerHTML = filtered
       .map((r) => {
-        const needsAction = ["Returned", "Rejected"].includes(r.status);
+        const isReturned = r.status === "Returned";
+        const isRejected = r.status === "Rejected";
         return `
         <div class="card-lumbo p-4">
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
             <div>
               <div class="d-flex align-items-center gap-2 flex-wrap">
-                <h2 class="h5 fw-bold mb-0">${LumboApp.escapeHtml(r.docTypeName)}</h2>
-                <code class="bg-light px-2 py-1 rounded border">${LumboApp.escapeHtml(r.refNumber)}</code>
+                <h2 class="h5 fw-bold mb-0">${LumboApp.escapeHtml(r.document_name)}</h2>
+                <code class="bg-light px-2 py-1 rounded border">${LumboApp.escapeHtml(r.reference_number)}</code>
               </div>
               <div class="small text-muted mt-1">
-                Submitted: ${LumboApp.formatDateTime(r.submittedAt)} &middot;
+                Submitted: ${LumboApp.formatDateTime(r.date_submitted)} &middot;
                 Fee: <strong>${LumboApp.formatPeso(r.fee)}</strong> &middot;
-                Est. Processing: ${r.processingDays} day(s)
+                Est. Processing: ${r.processing_days} day(s)
               </div>
             </div>
             ${LumboApp.getStatusBadgeHtml(r.status)}
           </div>
 
           <p class="small mb-2"><strong>Purpose:</strong> ${LumboApp.escapeHtml(r.purpose)}</p>
-          <div class="small text-muted mb-2">
-            <strong>Uploaded Files:</strong>
-            ${r.files.map((f) => `<span class="badge bg-light text-dark border me-1">${LumboApp.escapeHtml(f.name)}</span>`).join("")}
-          </div>
+          ${r.status_description ? `<div class="small text-muted mb-2">${LumboApp.escapeHtml(r.status_description)}</div>` : ""}
 
           ${renderStepper(r.status)}
 
           ${
-            r.staffNote
-              ? `<div class="alert ${needsAction ? "alert-warning" : "alert-info"} small mt-3 mb-0 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
-                   <div><strong>Staff Note:</strong> ${LumboApp.escapeHtml(r.staffNote)}</div>
+            r.remarks || isReturned || isRejected
+              ? `<div class="alert ${isReturned || isRejected ? "alert-warning" : "alert-info"} small mt-3 mb-0 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                   <div><strong>Remarks:</strong> ${LumboApp.escapeHtml(r.remarks || "See status details.")}</div>
                    ${
-                     needsAction
-                       ? `<button class="btn btn-sm btn-dark text-nowrap btn-open-resubmit" data-ref="${LumboApp.escapeHtml(r.refNumber)}">
+                     isReturned
+                       ? `<button class="btn btn-sm btn-dark text-nowrap btn-open-resubmit" data-ref="${LumboApp.escapeHtml(r.reference_number)}">
                             <i class="bi bi-pencil-square me-1"></i>Fix &amp; Resubmit
                           </button>`
+                       : isRejected
+                       ? `<a href="request-document.html" class="btn btn-sm btn-outline-dark text-nowrap">
+                            <i class="bi bi-plus-circle me-1"></i>Submit a New Request
+                          </a>`
                        : ""
                    }
                  </div>`
@@ -114,41 +118,52 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  function openResubmitModal(refNumber) {
-    const req = allRequests.find((r) => r.refNumber === refNumber);
-    if (!req) return;
-    activeResubmitRef = refNumber;
-    newResubmitFileMeta = null;
+  async function openResubmitModal(refNumber) {
+    try {
+      const details = await LumboAPI.getRequestDetails(refNumber);
+      activeResubmitId = details.request_id;
+      activeResubmitRef = details.reference_number;
+      activeResubmitReqs = Array.isArray(details.requirements) ? details.requirements : [];
+      resubmitFiles = {};
 
-    document.getElementById("resubmit-ref").textContent = req.refNumber;
-    document.getElementById("resubmit-doc-name").textContent = req.docTypeName;
-    document.getElementById("resubmit-staff-note").innerHTML = `<strong>Staff Note:</strong> ${LumboApp.escapeHtml(req.staffNote)}`;
-    document.getElementById("resubmit-purpose").value = req.purpose;
-    document.getElementById("resubmit-file").value = "";
-    document.getElementById("resubmit-file-feedback").className = "form-text";
-    document.getElementById("resubmit-file-feedback").textContent =
-      "Leave blank to keep existing uploaded files, or attach a corrected file.";
-    document.getElementById("resubmit-error").classList.add("d-none");
+      document.getElementById("resubmit-ref").textContent = details.reference_number;
+      document.getElementById("resubmit-doc-name").textContent = details.document_name;
+      document.getElementById("resubmit-staff-note").innerHTML =
+        `<strong>Remarks:</strong> ${LumboApp.escapeHtml(details.remarks || "Please review and resubmit.")}`;
+      document.getElementById("resubmit-purpose").value = details.purpose || "";
+      document.getElementById("resubmit-error").classList.add("d-none");
 
-    resubmitModal.show();
+      const fileInput = document.getElementById("resubmit-file");
+      const fb = document.getElementById("resubmit-file-feedback");
+      fileInput.value = "";
+      fb.className = "form-text";
+      const firstReqKey = activeResubmitReqs[0]?.key || "valid_id";
+      fb.textContent = `Leave blank to keep existing files, or attach a replacement for "${activeResubmitReqs[0]?.label || firstReqKey}".`;
+
+      resubmitModal.show();
+    } catch (err) {
+      LumboApp.showToast(err.message, "danger");
+    }
   }
 
   document.getElementById("resubmit-file").addEventListener("change", (e) => {
     const file = e.target.files[0];
     const fb = document.getElementById("resubmit-file-feedback");
+    const firstReq = activeResubmitReqs[0] || { key: "valid_id", mimes: undefined };
+
     if (!file) {
-      newResubmitFileMeta = null;
+      delete resubmitFiles[firstReq.key];
       return;
     }
-    const check = LumboApp.validateFile(file);
+    const check = LumboApp.validateFile(file, firstReq.mimes?.length ? firstReq.mimes : undefined);
     if (!check.valid) {
-      newResubmitFileMeta = null;
+      delete resubmitFiles[firstReq.key];
       e.target.value = "";
       fb.className = "form-text text-danger fw-semibold";
       fb.textContent = check.error;
       return;
     }
-    newResubmitFileMeta = { label: "Corrected Requirement", name: file.name, size: file.size, type: file.type };
+    resubmitFiles[firstReq.key] = file;
     fb.className = "form-text text-success fw-semibold";
     fb.textContent = `Ready: ${file.name} (${LumboApp.formatFileSize(file.size)})`;
   });
@@ -166,9 +181,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     try {
-      const files = newResubmitFileMeta ? [newResubmitFileMeta] : null;
-      await LumboAPI.resubmitRequest(activeResubmitRef, { purpose, files });
-      allRequests = await LumboAPI.getMyRequests();
+      const form = new FormData();
+      form.append("purpose", purpose);
+      Object.entries(resubmitFiles).forEach(([key, file]) => {
+        form.append(`attachments[${key}]`, file);
+      });
+
+      await LumboAPI.resubmitRequest(activeResubmitId, form);
+      allRequests = await LumboAPI.getRequests({ per_page: 50 });
       resubmitModal.hide();
       LumboApp.showToast(`Request ${activeResubmitRef} resubmitted! Status is now Submitted.`);
       render();

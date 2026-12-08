@@ -158,7 +158,7 @@ final class Validator
     }
 
     /** Adds a custom error (for rules checked outside this class). */
-    public function error(string $field, string $message): null
+    public function error(string $field, string $message)
     {
         $this->errors[$field] ??= $message;
         return null;

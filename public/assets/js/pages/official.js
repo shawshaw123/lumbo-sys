@@ -2,19 +2,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   const user = await LumboApp.requireRoleAuth("official", "official");
   if (!user) return;
 
-  const [requests, docTypes] = await Promise.all([
-    LumboAPI.getAllRequests(),
-    LumboAPI.getDocumentTypes()
+  const [summary, awaiting, pending] = await Promise.all([
+    LumboAPI.getReportSummary(),
+    LumboAPI.getReportAwaitingSignature(),
+    LumboAPI.getRequests({
+      status: "Submitted,Under Review,Approved,For Printing,Ready for Pickup,Returned",
+      per_page: 100
+    })
   ]);
 
-  const awaitingSig = requests.filter((r) => ["Approved", "For Printing"].includes(r.status));
-  const pending = requests.filter((r) => LumboAPI.PENDING_STATUSES.includes(r.status));
-  const released = requests.filter((r) => r.status === "Released");
+  const awaitingSig = awaiting.awaiting_signature || [];
+  const totals = summary.totals || { received: 0, released: 0 };
 
-  document.getElementById("off-total").textContent = requests.length;
+  document.getElementById("off-total").textContent = totals.received ?? 0;
   document.getElementById("off-signing").textContent = awaitingSig.length;
   document.getElementById("off-pending").textContent = pending.length;
-  document.getElementById("off-released").textContent = released.length;
+  document.getElementById("off-released").textContent = totals.released ?? 0;
 
   const sigList = document.getElementById("off-signing-list");
   sigList.innerHTML = awaitingSig.length
@@ -23,40 +26,46 @@ document.addEventListener("DOMContentLoaded", async () => {
           (r) => `
       <div class="border rounded-3 p-3 d-flex justify-content-between align-items-center">
         <div>
-          <div class="fw-bold">${LumboApp.escapeHtml(r.docTypeName)}</div>
-          <div class="small text-muted"><code>${LumboApp.escapeHtml(r.refNumber)}</code> &middot; ${LumboApp.escapeHtml(r.residentName || r.userId)}</div>
+          <div class="fw-bold">${LumboApp.escapeHtml(r.document_name)}</div>
+          <div class="small text-muted">
+            <code>${LumboApp.escapeHtml(r.control_number || r.reference_number)}</code> &middot;
+            ${LumboApp.escapeHtml(r.resident_name || "")}
+          </div>
         </div>
-        ${LumboApp.getStatusBadgeHtml(r.status)}
+        ${LumboApp.getStatusBadgeHtml(r.status || "For Printing")}
       </div>`
         )
         .join("")
     : `<div class="text-muted small">No documents currently awaiting signature.</div>`;
 
-  document.getElementById("off-doc-summary").innerHTML = docTypes
-    .map((d) => {
-      const rec = requests.filter((r) => r.docTypeId === d.id).length;
-      const rel = requests.filter((r) => r.docTypeId === d.id && r.status === "Released").length;
-      return `
+  const items = summary.items || [];
+  document.getElementById("off-doc-summary").innerHTML = items.length
+    ? items
+        .map(
+          (d) => `
       <tr>
-        <td>${LumboApp.escapeHtml(d.name)}</td>
-        <td class="text-end fw-semibold">${rec}</td>
-        <td class="text-end text-success fw-semibold">${rel}</td>
-        <td class="text-end">${d.processingDays} d</td>
-      </tr>`;
-    })
-    .join("");
-
-  document.getElementById("off-pending-table").innerHTML = pending
-    .map(
-      (r) => `
-      <tr>
-        <td><code>${LumboApp.escapeHtml(r.refNumber)}</code></td>
-        <td>${LumboApp.escapeHtml(r.residentName || r.userId)}</td>
-        <td>${LumboApp.escapeHtml(r.purok || "Lumbo")}</td>
-        <td>${LumboApp.escapeHtml(r.docTypeName)}</td>
-        <td>${LumboApp.getStatusBadgeHtml(r.status)}</td>
-        <td>${LumboApp.formatDate(r.submittedAt)}</td>
+        <td>${LumboApp.escapeHtml(d.document_name)}</td>
+        <td class="text-end fw-semibold">${d.received}</td>
+        <td class="text-end text-success fw-semibold">${d.released}</td>
+        <td class="text-end">${d.allowed_processing_days} d</td>
       </tr>`
-    )
-    .join("");
+        )
+        .join("")
+    : `<tr><td colspan="4" class="text-muted text-center">No transactions in this period.</td></tr>`;
+
+  document.getElementById("off-pending-table").innerHTML = pending.length
+    ? pending
+        .map(
+          (r) => `
+      <tr>
+        <td><code>${LumboApp.escapeHtml(r.reference_number)}</code></td>
+        <td>${LumboApp.escapeHtml(r.resident_name || `Resident #${r.resident_id}`)}</td>
+        <td>${LumboApp.escapeHtml(r.purok || "Lumbo")}</td>
+        <td>${LumboApp.escapeHtml(r.document_name)}</td>
+        <td>${LumboApp.getStatusBadgeHtml(r.status)}</td>
+        <td>${LumboApp.formatDate(r.date_submitted)}</td>
+      </tr>`
+        )
+        .join("")
+    : `<tr><td colspan="6" class="text-muted text-center">No pending requests.</td></tr>`;
 });

@@ -92,41 +92,40 @@
               <div class="col-md-6">
                 <h6 class="fw-bold text-muted text-uppercase small">Uploaded Requirements</h6>
                 <ul id="rev-files" class="list-group list-group-flush small mb-3"></ul>
-                <div class="form-check form-switch">
+                <div class="form-check form-switch mb-2">
                   <input class="form-check-input" type="checkbox" id="rev-urgent">
                   <label class="form-check-label fw-semibold text-danger" for="rev-urgent">Mark as Urgent</label>
+                </div>
+                <div class="input-group input-group-sm mb-2">
+                  <input type="text" id="rev-urgency-reason" class="form-control" placeholder="Urgency reason (if urgent)">
+                  <button type="button" id="btn-save-urgent" class="btn btn-outline-danger">Save Urgent</button>
                 </div>
               </div>
             </div>
             <hr>
             <div id="rev-error" class="alert alert-danger small d-none"></div>
             <div class="row g-3">
-              <div class="col-md-6">
-                <label for="rev-status" class="form-label fw-semibold">Update Status</label>
-                <select id="rev-status" class="form-select">
-                  <option value="Submitted">Submitted</option>
-                  <option value="Under Review">Under Review</option>
-                  <option value="Approved">Approved</option>
-                  <option value="For Printing">For Printing</option>
-                  <option value="Ready for Pickup">Ready for Pickup</option>
-                  <option value="Released">Released</option>
-                  <option value="Returned">Returned (Note Required)</option>
-                  <option value="Rejected">Rejected (Note Required)</option>
-                </select>
+              <div class="col-md-6" id="rev-req-check-group">
+                <div class="form-check mt-1">
+                  <input class="form-check-input" type="checkbox" id="rev-req-checked">
+                  <label class="form-check-label small fw-semibold" for="rev-req-checked">
+                    I checked the resident's ID and requirements
+                  </label>
+                </div>
               </div>
               <div class="col-md-6" id="rev-release-group">
-                <label for="rev-released-to" class="form-label fw-semibold">Released To (if Released)</label>
+                <label for="rev-released-to" class="form-label fw-semibold">Received By (for Release)</label>
                 <input type="text" id="rev-released-to" class="form-control" placeholder="Name of recipient">
               </div>
               <div class="col-12">
-                <label for="rev-note" class="form-label fw-semibold">Staff Note (Required for Returned / Rejected)</label>
-                <textarea id="rev-note" class="form-control" rows="2" placeholder="Explain what needs to be fixed or add release/printing notes..."></textarea>
+                <label for="rev-note" class="form-label fw-semibold">Remarks (Required for Return / Reject)</label>
+                <textarea id="rev-note" class="form-control" rows="2" placeholder="Explain what needs to be fixed or add notes..."></textarea>
               </div>
             </div>
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer justify-content-between flex-wrap gap-2">
+            <div id="rev-action-buttons" class="d-flex flex-wrap gap-2"></div>
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-            <button type="submit" class="btn btn-lumbo">Save &amp; Update</button>
           </div>
         </form>
       </div>
