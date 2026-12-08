@@ -3,13 +3,116 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!user) return;
 
   const createModal = new bootstrap.Modal(document.getElementById("createUserModal"));
+  const restoreModal = new bootstrap.Modal(document.getElementById("restoreModal"));
+
+  function getAuditFilters() {
+    return {
+      account_id: document.getElementById("audit-filter-user").value,
+      action: document.getElementById("audit-filter-action").value,
+      reference: document.getElementById("audit-filter-ref").value.trim(),
+      date_from: document.getElementById("audit-filter-from").value,
+      date_to: document.getElementById("audit-filter-to").value,
+      per_page: 100
+    };
+  }
+
+  function updateAuditCsvHref(filters) {
+    const qs = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v && k !== "per_page") qs.set(k, v);
+    });
+    qs.set("format", "csv");
+    document.getElementById("btn-audit-csv").href = `/api/audit?${qs.toString()}`;
+  }
+
+  async function renderAuditOnly() {
+    const filters = getAuditFilters();
+    updateAuditCsvHref(filters);
+    const logs = await LumboAPI.getAuditLogs(filters);
+    document.getElementById("admin-audit-list").innerHTML = logs.length
+      ? logs
+          .map(
+            (l) => `
+      <div class="border rounded-3 p-2 small">
+        <div class="d-flex justify-content-between">
+          <strong>${LumboApp.escapeHtml(l.action)}</strong>
+          <span class="text-muted">${LumboApp.formatDateTime(l.date_time)}</span>
+        </div>
+        <div>${LumboApp.escapeHtml(l.actor)} &rarr; <code>${LumboApp.escapeHtml(l.reference_number || l.table_affected || "-")}</code></div>
+        <div class="text-muted">${LumboApp.escapeHtml(l.details || "")}</div>
+      </div>`
+          )
+          .join("")
+      : `<div class="text-muted small">No audit entries match these filters.</div>`;
+  }
+
+  async function renderBackupsOnly() {
+    const backups = await LumboAPI.getBackups();
+    const tbody = document.getElementById("admin-backups-table");
+    const select = document.getElementById("restore-server-select");
+
+    select.innerHTML =
+      `<option value="">-- Or upload a .sql file below --</option>` +
+      backups.map((b) => `<option value="${LumboApp.escapeHtml(b.name)}">${LumboApp.escapeHtml(b.name)} (${LumboApp.escapeHtml(b.label || "manual")})</option>`).join("");
+
+    tbody.innerHTML = backups.length
+      ? backups
+          .map(
+            (b) => `
+      <tr>
+        <td><code>${LumboApp.escapeHtml(b.name)}</code></td>
+        <td><span class="badge bg-light text-dark border">${LumboApp.escapeHtml(b.label || "manual")}</span></td>
+        <td class="small">${LumboApp.formatFileSize(b.size_bytes || 0)}</td>
+        <td class="small">${LumboApp.formatDateTime(b.created_at)}</td>
+        <td class="text-end">
+          <a href="${LumboApp.escapeHtml(b.download_url)}" class="btn btn-sm btn-outline-secondary me-1">
+            <i class="bi bi-download me-1"></i>Download
+          </a>
+          <button type="button" class="btn btn-sm btn-outline-danger btn-row-restore" data-name="${LumboApp.escapeHtml(b.name)}">
+            Restore
+          </button>
+        </td>
+      </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="5" class="text-center text-muted py-3">No backups found yet.</td></tr>`;
+
+    tbody.querySelectorAll(".btn-row-restore").forEach((btn) => {
+      btn.addEventListener("click", () => openRestoreModal(btn.getAttribute("data-name")));
+    });
+  }
+
+  function openRestoreModal(preselectName = "") {
+    document.getElementById("restore-error").classList.add("d-none");
+    document.getElementById("restore-form").reset();
+    if (preselectName) {
+      document.getElementById("restore-server-select").value = preselectName;
+    }
+    restoreModal.show();
+  }
 
   async function renderAll() {
-    const [users, docTypes, logs] = await Promise.all([
+    const [users, docTypes, auditActions] = await Promise.all([
       LumboAPI.getUsers({ per_page: 100 }),
       LumboAPI.getDocumentTypes(true),
-      LumboAPI.getAuditLogs({ per_page: 50 })
+      LumboAPI.getAuditActions()
     ]);
+
+    const userSelect = document.getElementById("audit-filter-user");
+    const prevUser = userSelect.value;
+    userSelect.innerHTML =
+      `<option value="">All Users</option>` +
+      users
+        .map((u) => `<option value="${u.account_id}">${LumboApp.escapeHtml(u.display_name || u.username)} (@${LumboApp.escapeHtml(u.username)})</option>`)
+        .join("");
+    userSelect.value = prevUser;
+
+    const actionSelect = document.getElementById("audit-filter-action");
+    const prevAction = actionSelect.value;
+    actionSelect.innerHTML =
+      `<option value="">All Actions</option>` +
+      auditActions.map((a) => `<option value="${LumboApp.escapeHtml(a)}">${LumboApp.escapeHtml(a)}</option>`).join("");
+    actionSelect.value = prevAction;
 
     document.getElementById("admin-users-table").innerHTML = users
       .map((u) => {
@@ -91,21 +194,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
-    document.getElementById("admin-audit-list").innerHTML = logs.length
-      ? logs
-          .map(
-            (l) => `
-      <div class="border rounded-3 p-2 small">
-        <div class="d-flex justify-content-between">
-          <strong>${LumboApp.escapeHtml(l.action)}</strong>
-          <span class="text-muted">${LumboApp.formatDateTime(l.date_time)}</span>
-        </div>
-        <div>${LumboApp.escapeHtml(l.actor)} &rarr; <code>${LumboApp.escapeHtml(l.reference_number || l.table_affected || "-")}</code></div>
-        <div class="text-muted">${LumboApp.escapeHtml(l.details || "")}</div>
-      </div>`
-          )
-          .join("")
-      : `<div class="text-muted small">No audit entries found.</div>`;
+    await Promise.all([renderAuditOnly(), renderBackupsOnly()]);
   }
 
   document.getElementById("create-user-form").addEventListener("submit", async (e) => {
@@ -127,12 +216,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
+  document.getElementById("audit-filter-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    renderAuditOnly().catch((err) => LumboApp.showToast(err.message, "danger"));
+  });
+
+  document.getElementById("audit-filter-reset").addEventListener("click", () => {
+    document.getElementById("audit-filter-form").reset();
+    renderAuditOnly().catch((err) => LumboApp.showToast(err.message, "danger"));
+  });
+
   const backupBtn = document.getElementById("btn-backup-db");
   backupBtn.addEventListener("click", async () => {
     backupBtn.disabled = true;
+    const origHtml = backupBtn.innerHTML;
+    backupBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>Backing up...`;
     try {
       const backup = await LumboAPI.createBackup();
       LumboApp.showToast(`Backup created: ${backup.name}`);
+      await renderBackupsOnly();
       if (backup.download_url) {
         const a = document.createElement("a");
         a.href = backup.download_url;
@@ -145,6 +247,56 @@ document.addEventListener("DOMContentLoaded", async () => {
       LumboApp.showToast(err.message, "danger");
     } finally {
       backupBtn.disabled = false;
+      backupBtn.innerHTML = origHtml;
+    }
+  });
+
+  document.getElementById("btn-open-restore").addEventListener("click", () => openRestoreModal());
+
+  document.getElementById("restore-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById("restore-error");
+    errEl.classList.add("d-none");
+
+    const serverBackup = document.getElementById("restore-server-select").value;
+    const file = document.getElementById("restore-file-input").files[0];
+    const confirmText = document.getElementById("restore-confirm-input").value.trim();
+
+    if (!serverBackup && !file) {
+      errEl.textContent = "Select a server backup or upload a .sql file.";
+      errEl.classList.remove("d-none");
+      return;
+    }
+    if (confirmText !== "RESTORE") {
+      errEl.textContent = 'You must type RESTORE exactly to confirm.';
+      errEl.classList.remove("d-none");
+      return;
+    }
+
+    const submitBtn = document.getElementById("btn-confirm-restore");
+    submitBtn.disabled = true;
+    try {
+      let res;
+      if (file) {
+        const form = new FormData();
+        form.append("backup_file", file);
+        form.append("confirm", confirmText);
+        res = await LumboAPI.restoreBackup(form);
+      } else {
+        res = await LumboAPI.restoreBackup({ backup: serverBackup, confirm: confirmText });
+      }
+      restoreModal.hide();
+      if (res.logged_out) {
+        window.location.href = "index.html";
+        return;
+      }
+      LumboApp.showToast(`Restored from ${res.restored_from}. Safety copy: ${res.safety_backup}`);
+      await renderAll();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove("d-none");
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 

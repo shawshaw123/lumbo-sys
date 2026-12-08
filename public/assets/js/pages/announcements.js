@@ -1,6 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const user = await LumboApp.requireResidentAuth("announcements");
-  if (!user) return;
+  await LumboApp.initOptionalAuth("announcements");
 
   const allAnnouncements = await LumboAPI.getAnnouncements();
   const grid = document.getElementById("announcements-grid");

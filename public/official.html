@@ -18,8 +18,27 @@
     <div class="alert alert-info d-flex align-items-center gap-2 mb-4">
       <i class="bi bi-eye-fill fs-5"></i>
       <div>
-        <strong>View-Only Role:</strong> Barangay Officials can inspect documents awaiting signature, summary reports, and pending transactions. Document signing is done by hand at the Barangay Hall.
+        <strong>View-Only Role:</strong> Barangay Officials can inspect documents awaiting signature, summary reports, transaction logs, and per-purok counts. Document signing is done by hand at the Barangay Hall.
       </div>
+    </div>
+
+    <!-- Date Range Filter -->
+    <div class="card-lumbo p-3 mb-4">
+      <form id="off-date-form" class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label for="off-date-from" class="form-label small fw-semibold mb-1">Date From</label>
+          <input type="date" id="off-date-from" class="form-control">
+        </div>
+        <div class="col-md-3">
+          <label for="off-date-to" class="form-label small fw-semibold mb-1">Date To</label>
+          <input type="date" id="off-date-to" class="form-control">
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-lumbo w-100">Apply Range</button>
+        </div>
+        <div class="col-md-4 text-md-end small text-muted" id="off-period-label"></div>
+      </form>
+      <div id="off-date-error" class="alert alert-danger small mt-2 mb-0 d-none"></div>
     </div>
 
     <!-- Summary Cards -->
@@ -50,52 +69,143 @@
       </div>
     </div>
 
-    <div class="row g-4">
-      <!-- Documents Awaiting Signature -->
-      <div class="col-lg-6">
-        <div class="card-lumbo p-4 h-100">
-          <h2 class="h5 fw-bold mb-3">Documents Awaiting Signature</h2>
-          <div id="off-signing-list" class="d-grid gap-2"></div>
-        </div>
-      </div>
+    <!-- Report Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2" id="officialTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-off-summary" type="button" role="tab">
+          <i class="bi bi-bar-chart me-1"></i>Summary &amp; Awaiting Signature
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-off-transactions" type="button" role="tab">
+          <i class="bi bi-list-check me-1"></i>Transaction Log
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-off-purok" type="button" role="tab">
+          <i class="bi bi-geo-alt me-1"></i>Per-Purok Report
+        </button>
+      </li>
+    </ul>
 
-      <!-- Summary Report per Document Type -->
-      <div class="col-lg-6">
-        <div class="card-lumbo p-4 h-100">
-          <h2 class="h5 fw-bold mb-3">Requests Received &amp; Released by Type</h2>
-          <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>Document Type</th>
-                  <th class="text-end">Received</th>
-                  <th class="text-end">Released</th>
-                  <th class="text-end">Target Days</th>
-                </tr>
-              </thead>
-              <tbody id="off-doc-summary"></tbody>
-            </table>
+    <div class="tab-content">
+      <!-- Tab 1: Summary & Awaiting Signature -->
+      <div class="tab-pane fade show active" id="tab-off-summary" role="tabpanel">
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="card-lumbo p-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">Documents Awaiting Signature</h2>
+                <a id="csv-awaiting" href="/api/reports/awaiting-signature?format=csv" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-filetype-csv me-1"></i>CSV
+                </a>
+              </div>
+              <div id="off-signing-list" class="d-grid gap-2"></div>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="card-lumbo p-4 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 fw-bold mb-0">Summary by Document Type</h2>
+                <a id="csv-summary" href="/api/reports/summary?format=csv" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-filetype-csv me-1"></i>CSV
+                </a>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Document Type</th>
+                      <th class="text-end">Received</th>
+                      <th class="text-end">Released</th>
+                      <th class="text-end">Returned</th>
+                      <th class="text-end">Rejected</th>
+                      <th class="text-end">Avg Days</th>
+                    </tr>
+                  </thead>
+                  <tbody id="off-doc-summary"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="card-lumbo p-4">
+              <h2 class="h5 fw-bold mb-3">Pending Transactions</h2>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Ref #</th>
+                      <th>Resident</th>
+                      <th>Purok</th>
+                      <th>Document</th>
+                      <th>Status</th>
+                      <th>Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody id="off-pending-table"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Pending Transactions -->
-      <div class="col-12">
+      <!-- Tab 2: Transaction Log -->
+      <div class="tab-pane fade" id="tab-off-transactions" role="tabpanel">
         <div class="card-lumbo p-4">
-          <h2 class="h5 fw-bold mb-3">Pending Transactions</h2>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">Transaction Log</h2>
+            <a id="csv-transactions" href="/api/reports/transactions?format=csv" class="btn btn-sm btn-outline-lumbo">
+              <i class="bi bi-filetype-csv me-1"></i>Download CSV
+            </a>
+          </div>
           <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
               <thead>
                 <tr>
                   <th>Ref #</th>
+                  <th>Document</th>
                   <th>Resident</th>
                   <th>Purok</th>
-                  <th>Document</th>
                   <th>Status</th>
                   <th>Submitted</th>
+                  <th>Control #</th>
+                  <th>Released</th>
+                  <th>Received By</th>
                 </tr>
               </thead>
-              <tbody id="off-pending-table"></tbody>
+              <tbody id="off-transactions-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Per-Purok Report -->
+      <div class="tab-pane fade" id="tab-off-purok" role="tabpanel">
+        <div class="card-lumbo p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h2 class="h5 fw-bold mb-0">Per-Purok Population &amp; Household Counts</h2>
+              <div class="small text-muted" id="off-purok-asof"></div>
+            </div>
+            <a id="csv-purok" href="/api/reports/purok?format=csv" class="btn btn-sm btn-outline-lumbo">
+              <i class="bi bi-filetype-csv me-1"></i>Download CSV
+            </a>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Purok</th>
+                  <th class="text-end">Total Residents</th>
+                  <th class="text-end">Verified Residents</th>
+                  <th class="text-end">Households</th>
+                </tr>
+              </thead>
+              <tbody id="off-purok-table"></tbody>
             </table>
           </div>
         </div>
