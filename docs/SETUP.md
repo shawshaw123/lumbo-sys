@@ -74,6 +74,27 @@ php tests/run.php schema     # only files whose name contains "schema"
 
 The tests rebuild a separate `bidis_test` database every run, so they never touch your `bidis` data.
 
+## 5. Daily backup (barangay server)
+
+Backups can be made at any time from the admin screen. For the daily backup (NFR-11), schedule `tools/backup.php`
+in Windows Task Scheduler:
+
+1. Task Scheduler → **Create Basic Task** → name "BIDIS daily backup" → **Daily**, at the end of office hours (e.g. 5:30 PM).
+2. Action **Start a program**: Program `C:\xampp\php\php.exe`, Arguments `"D:\path\to\lumbo-sys\tools\backup.php"`.
+3. Under Properties, tick **Run whether user is logged on or not**.
+
+It writes `storage/backups/bidis-YYYYMMDD-HHMMSS-daily.sql` and keeps the newest 30 (`backups.keep_daily` in config).
+MySQL must be running. Test it once by hand: `php tools/backup.php`.
+
+**Copy to the external drive** (Table 2.8) at least weekly: both `storage/backups` **and** `storage/uploads` (uploaded IDs
+and photos are files, not database rows, so they are not in the `.sql`).
+
+To restore: admin screen → Backup → choose a backup or upload one from the drive → type RESTORE. The current data is saved
+first as a `pre-restore` backup. Copy the matching `storage/uploads` folder back from the drive as well.
+
+Config sections to check on the server: `barangay` (official names printed on documents), `paths.mysqldump` and
+`paths.mysql` (XAMPP's are in `C:\xampp\mysql\bin`), `backups.keep_daily`.
+
 ## Project layout
 
 ```
@@ -83,7 +104,7 @@ core/       shared helpers: db, auth/roles, audit, validation, uploads, router, 
 public/     web root: the HTML pages, assets/, and api/ (forwards to ../api)
 sql/        schema.sql (nine tables), seed.sql (document types), demo.sql (demo accounts)
 storage/    uploads/, backups/, logs/ (not committed)
-templates/  HTML document templates (Increment 3)
+templates/  HTML document templates
 tests/      plain-PHP tests, run with tests/run.php
-tools/      install.php, devserver.php
+tools/      install.php, devserver.php, backup.php (scheduled daily backup)
 ```

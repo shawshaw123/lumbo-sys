@@ -15,6 +15,10 @@ require_once __DIR__ . '/households.php';
 require_once __DIR__ . '/document_types.php';
 require_once __DIR__ . '/requests.php';
 require_once __DIR__ . '/documents.php';
+require_once __DIR__ . '/reports.php';
+require_once __DIR__ . '/announcements.php';
+require_once __DIR__ . '/audit_trail.php';
+require_once __DIR__ . '/backup.php';
 
 // --- System -----------------------------------------------------------------
 $router->get('/health', 'health_check');
@@ -69,4 +73,19 @@ $router->get('/documents/{issuance_id:int}/print', 'documents_print');
 $router->post('/documents/{issuance_id:int}/release', 'documents_release');
 
 // --- Increment 4: reports, announcements, audit, backup ---------------------
-// (added in Increment 4)
+$router->get('/reports/summary', 'reports_summary');
+$router->get('/reports/transactions', 'reports_transactions');
+$router->get('/reports/purok', 'reports_purok');
+$router->get('/reports/awaiting-signature', 'reports_awaiting_signature');
+
+$router->get('/announcements', 'announcements_index');
+$router->post('/announcements', 'announcements_store');
+$router->patch('/announcements/{id:int}', 'announcements_update');
+
+$router->get('/audit', 'audit_index');
+$router->get('/audit/actions', 'audit_actions');
+
+$router->post('/backup', 'backup_create');
+$router->get('/backups', 'backups_index');
+$router->get('/backups/{name}', 'backups_download');
+$router->post('/restore', 'backup_restore');

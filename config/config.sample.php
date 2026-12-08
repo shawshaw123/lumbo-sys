@@ -47,6 +47,10 @@ return [
         'secretary'       => '________________',        // prepared-by line
     ],
 
+    'backups' => [
+        'keep_daily' => 30,                // tools/backup.php keeps this many daily backups
+    ],
+
     'uploads' => [
         'max_bytes' => 5 * 1024 * 1024,    // 5 MB per file
     ],
