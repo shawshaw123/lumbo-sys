@@ -1,0 +1,3 @@
+# public/ is the only folder Apache should serve.
+Require all granted
+Options -Indexes

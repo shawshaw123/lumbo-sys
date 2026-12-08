@@ -1,0 +1,14 @@
+# Real credentials (commit config.sample.php instead)
+config/config.php
+
+# Runtime data: uploads, backups, logs
+storage/uploads/*
+storage/backups/*
+storage/logs/*
+!storage/**/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

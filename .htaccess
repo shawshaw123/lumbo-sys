@@ -1,0 +1,5 @@
+# Fallback for when the repo sits inside htdocs without a virtual host:
+# deny everything at the project root (config, core, api, storage, sql ...).
+# public/.htaccess re-allows the public folder.
+Require all denied
+Options -Indexes
