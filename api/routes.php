@@ -12,6 +12,8 @@ require_once __DIR__ . '/residents.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/users.php';
 require_once __DIR__ . '/households.php';
+require_once __DIR__ . '/document_types.php';
+require_once __DIR__ . '/requests.php';
 
 // --- System -----------------------------------------------------------------
 $router->get('/health', 'health_check');
@@ -46,7 +48,18 @@ $router->post('/households/{id:int}/members', 'households_add_member');
 $router->delete('/households/{id:int}/members/{resident_id:int}', 'households_remove_member');
 
 // --- Increment 2: document types and requests -------------------------------
-// (added in Increment 2)
+$router->get('/document-types', 'document_types_index');
+$router->post('/document-types', 'document_types_store');
+$router->patch('/document-types/{id:int}', 'document_types_update');
+
+$router->get('/requests', 'requests_index');
+$router->post('/requests', 'requests_store');
+$router->get('/requests/{reference}', 'requests_show');
+$router->post('/requests/{id:int}/attachments', 'requests_add_attachments');
+$router->post('/requests/{id:int}/resubmit', 'requests_resubmit');
+$router->patch('/requests/{id:int}/status', 'requests_change_status');
+$router->patch('/requests/{id:int}/urgent', 'requests_mark_urgent');
+$router->get('/attachments/{id:int}', 'attachments_show');
 
 // --- Increment 3: document generation and release --------------------------
 // (added in Increment 3)

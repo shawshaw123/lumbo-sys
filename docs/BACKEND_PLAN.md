@@ -1,14 +1,14 @@
 # Backend Plan — Barangay Lumbo Information & Document Request System (BIDIS)
 
 Source of truth: `Barangay final final final.pdf` (Ch. 2: Tables 2.2, 2.4, 2.5, 2.9; Listings 2.1–2.7).
-Status: Increment 0 (foundation) in PR #1. Increment 1 (accounts, residents, households) on `increment-1-accounts`. See docs/SETUP.md to run it.
+Status: Increments 0–2 done on the `backend` branch (PR #3 into `main`). Frontend guide: docs/FRONTEND_HANDOFF.md.
 
 ## 0. Decisions (2026-12-08)
 
 - `public/` is the web root; Mark's pages moved there unchanged. `config/ core/ api/ storage/ sql/` sit outside it.
 - Announcements keep Mark's extra fields: `summary`, `category`, `is_pinned` columns added.
 - **Rejected is final** (state diagram, Fig. 2.17). Only Returned requests can be resubmitted. FR-13 wording to be aligned.
-- Work lands on feature branches and goes to Mark's repo through pull requests.
+- All backend work lands on the long-lived `backend` branch; Mark merges it into `main` and pulls `main` into his branch.
 - Dev database is XAMPP's MariaDB 10.4; schema kept compatible with MySQL 8.0. Every connection forces strict SQL mode.
 - Error shape for every endpoint: `{ "error": "code", "message": "plain text", "fields": {..} }`.
 
@@ -119,15 +119,23 @@ Table 2.9 lists 16 endpoints; the FRs need more. ✱ = not in Table 2.9.
 - Role scopes: resident sees only own; official read-only; audit view Admin only.
 - Every write → audit row. Every failed login and denied access → audit row.
 
+## 6b. Increment 2 notes
+
+- Due date = date submitted + processing days, counting Monday–Friday only (holidays not excluded). `is_near_due` = due today or next working day.
+- Approving requires `requirements_checked: true` and a Verified resident; For Printing only via generate, Released only via release (Increment 3).
+- Status history comes from audit_log rows (SUBMIT_REQUEST, RESUBMIT_REQUEST, STATUS_*, later GENERATE_DOCUMENT / RELEASE_DOCUMENT).
+- Replaced attachments are deleted from disk only after the transaction commits.
+- Attachments are visible to the owning resident and Personnel only (Table 2.7); officials and admins see request data without files.
+
 ## 7. Build order (matches manuscript increments)
 
 | # | Increment | Backend deliverables |
 |---|---|---|
 | 0 ✅ | Foundation | layout, config, core/*, router, error log, `schema.sql` + `seed.sql`, vhost notes |
 | 1 ✅ | Accounts & residents | register, login/lock, logout, me, profile, users admin, residents search/verify/walk-in, households, duplicates/merge |
-| 2 | Core transaction | doc types, submit + attachments, queue, detail + history, status, urgent, resubmit, attachment download |
+| 2 ✅ | Core transaction | doc types, submit + attachments, queue, detail + history, status, urgent, resubmit, attachment download |
 | 3 | Documents | 5 templates, generate, preview/reprint, release |
 | 4 | Reports & rest | 4 reports + CSV, announcements, audit viewer, backup/restore |
-| 5 | Handoff | `FRONTEND_HANDOFF.md`: endpoint contracts, payload field names, error codes, migration from `api.js` mock |
+| 5 (started) | Handoff | `FRONTEND_HANDOFF.md`: endpoint contracts, payload field names, error codes, migration from `api.js` mock |
 
 Testing: a `tests/` folder of plain PHP scripts hitting a test DB, mapped to TC-01…TC-16 (Table 2.12).
