@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Barangay Lumbo Resident Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container py-4">
+    <!-- Hero Greeting -->
+    <section class="hero-banner p-4 p-lg-5 mb-4 shadow-sm">
+      <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+          <div class="small text-white-50 mb-1" id="resident-purok">Barangay Lumbo Resident</div>
+          <h1 class="h3 fw-bold mb-2">Magandang araw, <span id="resident-name">Resident</span>!</h1>
+          <p class="mb-0 text-white-50">
+            Request barangay clearances and certificates online, check your reference numbers, and read community updates.
+          </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="request-document.html" class="btn btn-warning fw-semibold px-4 py-2">
+            <i class="bi bi-file-earmark-plus me-2"></i>Request a Document
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Needed Alert (if Returned/Rejected) -->
+    <div id="action-needed-banner" class="alert alert-warning d-none mb-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+      <div>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span id="action-needed-text"></span>
+      </div>
+      <a href="requests.html?status=Returned" class="btn btn-sm btn-dark">Review &amp; Resubmit</a>
+    </div>
+
+    <!-- Summary Stats -->
+    <section class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card-lumbo p-3 h-100">
+          <div class="text-muted small">Active Requests</div>
+          <div class="h3 fw-bold mb-0 mt-1" id="stat-active">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-lumbo p-3 h-100">
+          <div class="text-muted small">Ready for Pickup</div>
+          <div class="h3 fw-bold text-success mb-0 mt-1" id="stat-pickup">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-lumbo p-3 h-100">
+          <div class="text-muted small">Returned / Rejected</div>
+          <div class="h3 fw-bold text-danger mb-0 mt-1" id="stat-attention">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-lumbo p-3 h-100">
+          <div class="text-muted small">Released Total</div>
+          <div class="h3 fw-bold text-secondary mb-0 mt-1" id="stat-released">0</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="row g-4">
+      <!-- Recent Requests -->
+      <div class="col-lg-7">
+        <div class="card-lumbo p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">Recent Document Requests</h2>
+            <a href="requests.html" class="btn btn-sm btn-outline-lumbo">View All</a>
+          </div>
+          <div id="recent-requests-list" class="d-grid gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Barangay Announcements -->
+      <div class="col-lg-5">
+        <div class="card-lumbo p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">Barangay Announcements</h2>
+            <a href="announcements.html" class="btn btn-sm btn-outline-lumbo">See All</a>
+          </div>
+          <div id="dashboard-announcements-list" class="d-grid gap-3"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-mount"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/pages/dashboard.js"></script>
+</body>
+</html>

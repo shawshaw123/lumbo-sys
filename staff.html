@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Console — Barangay Lumbo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container py-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Barangay Personnel Console</h1>
+        <p class="text-muted mb-0">Review requests (urgent first), verify requirements, update statuses, and manage announcements.</p>
+      </div>
+      <button class="btn btn-lumbo" data-bs-toggle="modal" data-bs-target="#postAnnouncementModal">
+        <i class="bi bi-megaphone me-1"></i>Post Announcement
+      </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="card-lumbo p-3 mb-4">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <input type="search" id="staff-search" class="form-control" placeholder="Search ref #, resident, or purpose...">
+        </div>
+        <div class="col-md-4">
+          <select id="staff-status-filter" class="form-select">
+            <option value="ALL">All Statuses</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Approved">Approved</option>
+            <option value="For Printing">For Printing</option>
+            <option value="Ready for Pickup">Ready for Pickup</option>
+            <option value="Released">Released</option>
+            <option value="Returned">Returned</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <select id="staff-doc-filter" class="form-select">
+            <option value="ALL">All Document Types</option>
+            <option value="barangay_clearance">Barangay Clearance</option>
+            <option value="certificate_of_residency">Certificate of Residency</option>
+            <option value="certificate_of_indigency">Certificate of Indigency</option>
+            <option value="barangay_id">Barangay ID</option>
+            <option value="business_certification">Business Certification</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Request Queue -->
+    <div class="card-lumbo p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Request Queue</h2>
+      <div id="staff-queue-list" class="d-grid gap-3"></div>
+    </div>
+
+    <!-- Announcements Management -->
+    <div class="card-lumbo p-4">
+      <h2 class="h5 fw-bold mb-3">Active Announcements</h2>
+      <div id="staff-announcements-list" class="d-grid gap-2"></div>
+    </div>
+  </main>
+
+  <!-- Review Request Modal (Side-by-Side) -->
+  <div class="modal fade" id="staffReviewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <form id="staff-review-form" novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold">Review Request <code id="rev-ref"></code></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6 border-end-md">
+                <h6 class="fw-bold text-muted text-uppercase small">Resident &amp; Request</h6>
+                <div class="mb-2"><strong>Resident:</strong> <span id="rev-resident"></span></div>
+                <div class="mb-2"><strong>Purok:</strong> <span id="rev-purok"></span></div>
+                <div class="mb-2"><strong>Document:</strong> <span id="rev-doc"></span></div>
+                <div class="mb-2"><strong>Purpose:</strong> <span id="rev-purpose"></span></div>
+                <div class="mb-2"><strong>Submitted:</strong> <span id="rev-date"></span></div>
+              </div>
+              <div class="col-md-6">
+                <h6 class="fw-bold text-muted text-uppercase small">Uploaded Requirements</h6>
+                <ul id="rev-files" class="list-group list-group-flush small mb-3"></ul>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="rev-urgent">
+                  <label class="form-check-label fw-semibold text-danger" for="rev-urgent">Mark as Urgent</label>
+                </div>
+              </div>
+            </div>
+            <hr>
+            <div id="rev-error" class="alert alert-danger small d-none"></div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="rev-status" class="form-label fw-semibold">Update Status</label>
+                <select id="rev-status" class="form-select">
+                  <option value="Submitted">Submitted</option>
+                  <option value="Under Review">Under Review</option>
+                  <option value="Approved">Approved</option>
+                  <option value="For Printing">For Printing</option>
+                  <option value="Ready for Pickup">Ready for Pickup</option>
+                  <option value="Released">Released</option>
+                  <option value="Returned">Returned (Note Required)</option>
+                  <option value="Rejected">Rejected (Note Required)</option>
+                </select>
+              </div>
+              <div class="col-md-6" id="rev-release-group">
+                <label for="rev-released-to" class="form-label fw-semibold">Released To (if Released)</label>
+                <input type="text" id="rev-released-to" class="form-control" placeholder="Name of recipient">
+              </div>
+              <div class="col-12">
+                <label for="rev-note" class="form-label fw-semibold">Staff Note (Required for Returned / Rejected)</label>
+                <textarea id="rev-note" class="form-control" rows="2" placeholder="Explain what needs to be fixed or add release/printing notes..."></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="submit" class="btn btn-lumbo">Save &amp; Update</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post Announcement Modal -->
+  <div class="modal fade" id="postAnnouncementModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="post-ann-form">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold">Post Barangay Announcement</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Title *</label>
+              <input type="text" id="ann-title" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Category</label>
+              <select id="ann-cat" class="form-select">
+                <option value="Advisory">Advisory</option>
+                <option value="Assembly">Assembly</option>
+                <option value="Health">Health</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Summary *</label>
+              <input type="text" id="ann-summary" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Details *</label>
+              <textarea id="ann-content" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="ann-pinned">
+              <label class="form-check-label" for="ann-pinned">Pin announcement to top</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-lumbo">Publish</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-mount"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/pages/staff.js"></script>
+</body>
+</html>

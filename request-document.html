@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request Document — Barangay Lumbo Resident Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container py-4">
+    <div class="mb-4">
+      <h1 class="h3 fw-bold mb-1">Request a Barangay Document</h1>
+      <p class="text-muted mb-0">Select a document type, review the fee and processing days, and upload your requirements.</p>
+    </div>
+
+    <div class="row g-4">
+      <!-- Left: Document Selection & Form -->
+      <div class="col-lg-8">
+        <div class="card-lumbo p-4 mb-4">
+          <h2 class="h5 fw-bold mb-3">1. Choose Document Type</h2>
+          <div id="doc-types-grid" class="row g-3"></div>
+        </div>
+
+        <form id="request-form" class="card-lumbo p-4" novalidate>
+          <h2 class="h5 fw-bold mb-3">2. Request Details &amp; Requirements</h2>
+
+          <div id="request-block-alert" class="alert alert-warning d-none" role="alert"></div>
+          <div id="request-error" class="alert alert-danger d-none" role="alert"></div>
+
+          <div class="mb-3">
+            <label for="req-purpose" class="form-label fw-semibold">Purpose of Request *</label>
+            <textarea class="form-control" id="req-purpose" rows="3" placeholder="e.g., Pre-employment requirement, scholarship application, bank account opening..." required></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Valid ID / Supporting Requirement (JPG, PNG, or PDF &le; 5 MB) *</label>
+            <input type="file" class="form-control" id="req-file-id" accept=".jpg,.jpeg,.png,.pdf" required>
+            <div id="req-file-id-feedback" class="form-text">Accepted formats: JPG, PNG, PDF up to 5 MB.</div>
+          </div>
+
+          <div id="photo-upload-group" class="mb-3 d-none">
+            <label class="form-label fw-semibold">1x1 or 2x2 ID Photo for Barangay ID (JPG or PNG &le; 5 MB) *</label>
+            <input type="file" class="form-control" id="req-file-photo" accept=".jpg,.jpeg,.png">
+            <div id="req-file-photo-feedback" class="form-text">Clear photo with white background required for Barangay ID.</div>
+          </div>
+
+          <div class="d-grid d-sm-flex justify-content-end gap-2 mt-4">
+            <a href="dashboard.html" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" id="btn-submit-request" class="btn btn-lumbo px-4">
+              <i class="bi bi-send me-1"></i>Submit Request
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right: Selected Document Summary -->
+      <div class="col-lg-4">
+        <div class="card-lumbo p-4 sticky-top" style="top: 84px;">
+          <h2 class="h5 fw-bold mb-3">Document Summary</h2>
+          <div id="selected-doc-summary" class="text-muted small">
+            Select a document on the left to view its fee, processing days, and requirements.
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Confirmation Modal -->
+  <div class="modal fade" id="requestSuccessModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-body text-center p-4">
+          <div class="display-4 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+          <h3 class="h4 fw-bold mb-2">Request Submitted!</h3>
+          <p class="text-muted small mb-3">Save your reference number to track your request or present it at the Barangay Hall.</p>
+          <div class="p-3 bg-light border rounded-3 mb-3">
+            <div class="small text-muted">Reference Number</div>
+            <div class="h4 fw-bold text-success mb-0" id="modal-ref-number">LUM-2026-000000</div>
+          </div>
+          <div class="small text-muted mb-4" id="modal-doc-meta"></div>
+          <div class="d-grid gap-2 d-sm-flex justify-content-center">
+            <a href="requests.html" class="btn btn-lumbo">Track My Requests</a>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="btn-another-request">New Request</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-mount"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/pages/request.js"></script>
+</body>
+</html>
