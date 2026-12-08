@@ -266,6 +266,36 @@ const LumboAPI = (() => {
       });
     },
 
+    async getHouseholds(filters = {}) {
+      const data = await request(`/households${buildQuery(filters)}`);
+      return data.items || [];
+    },
+
+    async getHousehold(id) {
+      return request(`/households/${id}`);
+    },
+
+    async createHousehold(payload) {
+      return request("/households", { method: "POST", json: payload });
+    },
+
+    async updateHousehold(id, payload) {
+      return request(`/households/${id}`, { method: "PATCH", json: payload });
+    },
+
+    async addHouseholdMember(id, residentId) {
+      return request(`/households/${id}/members`, {
+        method: "POST",
+        json: { resident_id: residentId }
+      });
+    },
+
+    async removeHouseholdMember(id, residentId) {
+      return request(`/households/${id}/members/${residentId}`, {
+        method: "DELETE"
+      });
+    },
+
     // --- Users (Admin) ----------------------------------------------------
     async getUsers(filters = {}) {
       const data = await request(`/users${buildQuery(filters)}`);

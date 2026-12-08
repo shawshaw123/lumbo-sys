@@ -16,39 +16,36 @@ document.addEventListener("DOMContentLoaded", async () => {
     reasonAlert.innerHTML = `<i class="bi bi-shield-exclamation me-2"></i>Access denied. That page is restricted to another role and the attempt was logged.`;
   }
 
-  const DEMO_USERNAME_BY_ROLE = {
-    resident: "maria",
-    personnel: "secretary",
-    official: "captain",
-    admin: "admin"
-  };
-
-  // 1-Click Role Selector (uses real demo accounts)
-  document.querySelectorAll(".role-quick-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const role = btn.getAttribute("data-role");
-      const username = DEMO_USERNAME_BY_ROLE[role];
-      const loginError = document.getElementById("login-error");
-      loginError.classList.add("d-none");
-      try {
-        const user = await LumboAPI.login(username, "Password123!");
-        window.location.href = LumboAPI.ROLE_HOME[user.roleKey] || "dashboard.html";
-      } catch (err) {
-        loginError.textContent = err.message;
-        loginError.classList.remove("d-none");
-      }
-    });
-  });
+  // Load public announcements preview
+  const landingAnnEl = document.getElementById("landing-announcements");
+  if (landingAnnEl) {
+    try {
+      const announcements = await LumboAPI.getAnnouncements(false);
+      landingAnnEl.innerHTML = announcements.length
+        ? announcements
+            .slice(0, 3)
+            .map(
+              (a) => `
+          <div class="border rounded-3 p-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge ${a.is_pinned ? "bg-success" : "bg-secondary-subtle text-dark"}">
+                ${a.is_pinned ? "Pinned" : LumboApp.escapeHtml(a.category || "General")}
+              </span>
+              <span class="small text-muted">${LumboApp.formatDate(a.date_posted)}</span>
+            </div>
+            <div class="fw-semibold small">${LumboApp.escapeHtml(a.title)}</div>
+            <div class="small text-muted text-truncate">${LumboApp.escapeHtml(a.summary || a.content)}</div>
+          </div>`
+            )
+            .join("")
+        : `<div class="small text-muted">No announcements posted yet.</div>`;
+    } catch {
+      landingAnnEl.innerHTML = `<div class="small text-muted">Unable to load announcements right now.</div>`;
+    }
+  }
 
   const loginForm = document.getElementById("login-form");
   const loginError = document.getElementById("login-error");
-  const btnDemoFill = document.getElementById("btn-demo-fill");
-
-  btnDemoFill.addEventListener("click", () => {
-    document.getElementById("login-username").value = "maria";
-    document.getElementById("login-password").value = "Password123!";
-    loginError.classList.add("d-none");
-  });
 
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();

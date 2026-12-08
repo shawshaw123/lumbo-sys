@@ -300,6 +300,51 @@ const LumboApp = (() => {
     return user;
   }
 
+  function renderPublicNavbar(activePage) {
+    const navMount = document.getElementById("navbar-mount");
+    if (!navMount) return;
+    navMount.innerHTML = `
+      <nav class="navbar navbar-expand-lg navbar-dark navbar-lumbo sticky-top">
+        <div class="container">
+          <a class="navbar-brand d-flex align-items-center gap-2" href="index.html">
+            <span class="brand-seal"><i class="bi bi-shield-check"></i></span>
+            <span>Barangay Lumbo</span>
+          </a>
+          <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#lumboNav">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="lumboNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+              <li class="nav-item">
+                <a class="nav-link ${activePage === "announcements" ? "active" : ""}" href="announcements.html">
+                  <i class="bi bi-megaphone me-1"></i>Announcements
+                </a>
+              </li>
+            </ul>
+            <div class="d-flex align-items-center gap-2">
+              <a href="index.html" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Sign In / Register
+              </a>
+            </div>
+          </div>
+        </div>
+      </nav>
+    `;
+  }
+
+  async function initOptionalAuth(activePage) {
+    const user = await LumboAPI.getMe({ redirectOn401: false });
+    if (user) {
+      renderNavbar(activePage, user);
+      renderFooter();
+      startInactivityWatcher();
+      return user;
+    }
+    renderPublicNavbar(activePage);
+    renderFooter();
+    return null;
+  }
+
   async function requireResidentAuth(activePage) {
     return requireRoleAuth("resident", activePage);
   }
@@ -307,6 +352,7 @@ const LumboApp = (() => {
   return {
     requireRoleAuth,
     requireResidentAuth,
+    initOptionalAuth,
     validateFile,
     getStatusBadgeHtml,
     formatPeso,
